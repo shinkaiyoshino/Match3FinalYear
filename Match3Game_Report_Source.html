@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Báo cáo Lập trình Game cơ bản - Match-3 Gem</title>
+<style>
+@page { size: A4; margin: 2.2cm 2.2cm 2.2cm 2.5cm; }
+body { font-family: Arial, 'Times New Roman', sans-serif; font-size: 11pt; line-height: 1.45; color: #202938; }
+h1 { color: #17365D; font-size: 20pt; margin-top: 0; border-bottom: 2px solid #3D85C6; padding-bottom: 6px; }
+h2 { color: #1F4E79; font-size: 14pt; margin-top: 18px; margin-bottom: 5px; }
+h3 { color: #365F91; font-size: 12pt; margin-top: 12px; margin-bottom: 4px; }
+p { margin: 5px 0 8px; text-align: justify; }
+li { margin: 3px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+th, td { border: 1px solid #9EADBC; padding: 6px 7px; vertical-align: top; }
+th { background: #D9EAF7; color: #17365D; }
+.cover { text-align: center; padding-top: 150px; }
+.cover h1 { border: 0; font-size: 27pt; line-height: 1.35; }
+.cover h2 { color: #3D85C6; font-size: 18pt; }
+.cover p { text-align: center; }
+.pagebreak { page-break-before: always; }
+.note { background: #EEF5FB; border-left: 4px solid #3D85C6; padding: 8px 12px; }
+.small { font-size: 9pt; color: #536273; }
+.center { text-align: center; }
+</style>
+</head>
+<body>
+<div class="cover">
+<p><b>BÁO CÁO MÔN LẬP TRÌNH GAME CƠ BẢN</b></p>
+<br><br>
+<h1>TRÒ CHƠI GHÉP ĐÁ QUÝ<br>MATCH-3 GEM</h1>
+<h2>Phân tích thiết kế và hiện thực hóa bằng Unity</h2>
+<br><br><br>
+<p><b>Người thực hiện:</b> ........................................................</p>
+<p><b>Lớp:</b> ........................................................</p>
+<p><b>Giảng viên hướng dẫn:</b> ........................................................</p>
+<br><br><br>
+<p>................................, 2026</p>
+</div>
+
+<div class="pagebreak">
+<h1>THÔNG TIN CHUNG</h1>
+<table>
+<tr><th style="width:30%">Thông tin</th><th>Nội dung</th></tr>
+<tr><td>Tên project</td><td>Match3Game - Match-3 Gem</td></tr>
+<tr><td>Thể loại</td><td>Game giải đố ghép 3 (match-3), chơi đơn</td></tr>
+<tr><td>Nền tảng phát triển</td><td>Unity; mã gameplay viết bằng C#</td></tr>
+<tr><td>Scene chính</td><td><code>Match3Gem.unity</code>; scene công cụ chỉnh level: <code>Match3Gem_LevelEditor.unity</code></td></tr>
+<tr><td>Công nghệ, thư viện đáng chú ý</td><td>Unity UI/TextMesh Pro, ScriptableObject, DOTween; có sử dụng tiện ích lưới và âm thanh trong project</td></tr>
+<tr><td>Phạm vi hiện thực</td><td>Tạo bảng ô, kéo đổi đá kề nhau, ghép/xóa, tính điểm, rơi và thêm đá, giới hạn lượt, mục tiêu điểm, ô bị chặn, hiệu ứng và âm thanh</td></tr>
+</table>
+
+<h1>TÓM TẮT NỘI DUNG TRÒ CHƠI</h1>
+<p>Match-3 Gem là trò chơi giải đố trên một bảng gồm các ô chứa những viên đá có loại khác nhau. Người chơi kéo một viên sang ô liền kề để đổi chỗ. Nếu sau khi đổi có từ ba viên cùng loại trở lên nối thành hàng ngang hoặc hàng dọc, nhóm đó được xóa và người chơi nhận điểm.</p>
+<p>Sau khi xóa, các viên phía trên rơi xuống và những vị trí còn trống được bổ sung đá mới. Nếu việc rơi và bổ sung tạo thành nhóm hợp lệ khác, game tiếp tục xử lý chuỗi ghép. Mỗi màn có số lượt và mục tiêu điểm riêng. Khi hết lượt, điểm đạt mục tiêu thì thắng; nếu chưa đạt thì thua. Ô bị chặn không thể di chuyển như ô bình thường. Khi bảng không còn nước đi hợp lệ, game xáo trộn các viên để tiếp tục chơi.</p>
+<p>Báo cáo mô tả cách tổ chức dữ liệu, luồng chơi và vai trò các script trong project hiện có. Nội dung không khẳng định các kịch bản kiểm thử hoặc bản build đã được chạy.</p>
+
+<h1>THUẬT NGỮ</h1>
+<table>
+<tr><th>Thuật ngữ</th><th>Giải thích</th></tr>
+<tr><td>Match-3</td><td>Luật ghép ít nhất ba vật phẩm cùng loại trên một hàng hoặc cột.</td></tr>
+<tr><td>Cell / ô</td><td>Một vị trí trên lưới; có loại ô và có thể chứa một viên đá.</td></tr>
+<tr><td>Gem / đá</td><td>Vật phẩm được người chơi đổi chỗ và ghép.</td></tr>
+<tr><td>Grid / lưới</td><td>Cấu trúc hai chiều dùng để quản lý tọa độ các ô.</td></tr>
+<tr><td>Prefab</td><td>Mẫu GameObject để Unity tạo ra nhiều bản sao trong scene.</td></tr>
+<tr><td>ScriptableObject</td><td>Asset của Unity dùng lưu dữ liệu, ví dụ cấu hình level, loại đá và loại ô.</td></tr>
+<tr><td>Coroutine</td><td>Cách chạy một quy trình qua nhiều khung hình, thường dùng để chờ animation hoàn tất.</td></tr>
+<tr><td>Tween</td><td>Thư viện nội suy chuyển động/giá trị theo thời gian; project dùng DOTween cho hiệu ứng.</td></tr>
+<tr><td>Cascade / chuỗi ghép</td><td>Các nhóm mới tự tạo thành sau khi đá rơi và được bổ sung.</td></tr>
+<tr><td>Game state</td><td>Trạng thái điều khiển game; ở đây gồm Busy, PlayerMove và GameOver.</td></tr>
+</table>
+
+<h1>MỤC LỤC</h1>
+<ol>
+<li>Phần 1: Giới thiệu tổng quan</li>
+<li>Phần 2: Thiết kế trò chơi</li>
+<li>Phần 3: Cấu trúc project và tài nguyên</li>
+<li>Phần 4: Kiến trúc và hiện thực hóa</li>
+<li>Phần 5: Kiểm thử, đóng gói và hướng phát triển</li>
+</ol>
+<p class="small">Mục lục được trình bày theo các phần để tiện theo dõi. Có thể cập nhật số trang tự động trong Word sau khi chỉnh sửa tài liệu.</p>
+
+<div class="pagebreak">
+<h1>PHẦN 1: GIỚI THIỆU TỔNG QUAN</h1>
+<h2>1.1. Lý do chọn trò chơi</h2>
+<p>Game ghép 3 có luật cơ bản dễ hiểu nhưng phần xử lý bên trong có nhiều bài toán phù hợp với môn lập trình game: quản lý lưới, nhận biết thao tác kéo, kiểm tra điều kiện ghép, cập nhật dữ liệu bảng, đồng bộ animation với logic và kiểm tra điều kiện thắng/thua. Đây là phạm vi vừa đủ để thực hành cách chia trách nhiệm giữa các thành phần của một project Unity.</p>
+<h2>1.2. Phạm vi</h2>
+<p>Project tập trung vào một màn chơi dạng bảng ô vuông. Người chơi thao tác bằng chuột theo kiểu nhấn-kéo-thả; chỉ đổi đá với ô kề theo một hướng ngang hoặc dọc. Mục tiêu hiện có là đạt điểm yêu cầu trong số lượt quy định. Asset level cho phép cấu hình chiều rộng, chiều cao, loại đá được dùng, loại ô, số lượt và điểm mục tiêu.</p>
+<p>Trong mã hiện có, <code>GoalType</code> mới khai báo mục tiêu điểm; enum <code>GemSpecialType</code> có các tên loại đá đặc biệt nhưng không thấy cơ chế xử lý các loại đó trong luồng match chính. Vì vậy báo cáo chỉ xem tính năng đang thực thi là ghép đá thường, không mô tả power-up như tính năng hoàn thiện.</p>
+<h2>1.3. Mục tiêu</h2>
+<ul>
+<li>Tạo bảng theo cấu hình level và hạn chế bộ ba xuất hiện sẵn khi bắt đầu.</li>
+<li>Cho phép đổi hai viên đá kề nhau và hoàn tác nếu đổi chỗ không tạo nhóm ghép.</li>
+<li>Xóa các nhóm cùng loại, cộng điểm, làm đá rơi và bổ sung đá mới.</li>
+<li>Khóa thao tác trong lúc game đang chạy animation để trạng thái dữ liệu và hình ảnh không bị lệch.</li>
+<li>Hiển thị điểm, số lượt, mục tiêu và kết quả màn chơi.</li>
+<li>Tách dữ liệu level khỏi logic để có thể cấu hình level bằng asset và scene editor.</li>
+</ul>
+<h2>1.4. Công nghệ sử dụng</h2>
+<table>
+<tr><th>Công nghệ/thành phần</th><th>Vai trò</th></tr>
+<tr><td>Unity và C#</td><td>Tạo scene, GameObject, component và xử lý logic game.</td></tr>
+<tr><td>ScriptableObject</td><td>Lưu cấu hình level, dữ liệu viên đá và ô.</td></tr>
+<tr><td>DOTween</td><td>Tạo animation đổi chỗ, biến mất, xuất hiện và hiệu ứng trên bảng.</td></tr>
+<tr><td>TextMesh Pro / Unity UI</td><td>Hiển thị điểm, lượt, mục tiêu và popup.</td></tr>
+<tr><td>Unity Input API</td><td>Đọc trạng thái chuột trong <code>BoardGameplay</code>.</td></tr>
+<tr><td>SoundManager / AudioSource</td><td>Phát nhạc nền và hiệu ứng âm thanh.</td></tr>
+</table>
+
+<div class="pagebreak">
+<h1>PHẦN 2: THIẾT KẾ TRÒ CHƠI</h1>
+<h2>2.1. Ý tưởng</h2>
+<p>Người chơi tìm cách sắp xếp các viên đá cùng loại thành đường liên tiếp. Mỗi nước đi cần cân nhắc vì chỉ những lần đổi chỗ tạo ra nhóm ghép mới được tính là nước đi hợp lệ và tiêu tốn lượt. Bảng có thể chứa ô bị chặn để tạo hình dạng hoặc trở ngại cho màn chơi.</p>
+<h2>2.2. Vòng lặp chính (Core loop)</h2>
+<ol>
+<li>Quan sát các viên đá và chọn một viên.</li>
+<li>Kéo sang một ô kề ngang hoặc dọc.</li>
+<li>Kiểm tra kết quả đổi chỗ: nếu không có nhóm ghép thì hoàn tác; nếu có thì trừ lượt.</li>
+<li>Cộng điểm, chạy hiệu ứng xóa và cập nhật dữ liệu các ô.</li>
+<li>Cho đá phía trên rơi xuống, bổ sung đá mới và tiếp tục tìm nhóm ghép tự phát.</li>
+<li>Nếu không còn nước đi, xáo trộn bảng; nếu hết lượt thì so điểm với mục tiêu.</li>
+</ol>
+<h2>2.3. Luật chơi</h2>
+<ul>
+<li>Nhóm ghép được nhận diện theo loại đá (GemType), không dựa trên tên hiển thị.</li>
+<li>Nhóm phải có ít nhất 3 viên nằm liền nhau trên cùng hàng hoặc cùng cột.</li>
+<li>Chỉ các ô kề nhau theo phương ngang/dọc được đổi chỗ. Ô ngoài bảng, ô trống hoặc ô bị chặn không phải đích hợp lệ.</li>
+<li>Nếu đổi chỗ không tạo match, hai viên được trả về vị trí ban đầu và không trừ lượt.</li>
+<li>Nếu đổi chỗ tạo match, một lượt bị trừ và tất cả ô thuộc nhóm được xóa.</li>
+<li>Điểm cơ bản là 600 điểm cho mỗi viên bị xóa. Nhóm 3 viên dùng hệ số 1; nhóm 4 viên dùng hệ số 2; nhóm lớn hơn 4 dùng hệ số 3.</li>
+<li>Sau khi xóa, đá rơi và được bổ sung. Game quét lại bảng để xử lý các chuỗi ghép tiếp theo.</li>
+<li>Khi hết lượt, đạt hoặc vượt điểm mục tiêu thì thắng; nếu thấp hơn mục tiêu thì thua.</li>
+</ul>
+<p class="note"><b>Ví dụ tính điểm:</b> ghép 3 viên được 3 × 600 × 1 = 1.800 điểm; ghép 4 viên được 4 × 600 × 2 = 4.800 điểm. Đây là công thức trong <code>GameMaster.AddScore</code>.</p>
+<h2>2.4. Các thành phần của màn chơi</h2>
+<table>
+<tr><th>Thành phần</th><th>Chức năng</th></tr>
+<tr><td>Bảng (Board)</td><td>Lưới có chiều rộng/cao lấy từ asset level; mỗi vị trí là một CellData.</td></tr>
+<tr><td>Ô thường</td><td>Ô có thể chứa đá, được chọn và tham gia đổi chỗ.</td></tr>
+<tr><td>Ô bị chặn</td><td>Ô có loại CellType.Blocked; không được dùng như ô đi lại bình thường.</td></tr>
+<tr><td>Viên đá</td><td>Asset GemScriptableObj chứa tên, loại và sprite.</td></tr>
+<tr><td>HUD</td><td>Hiển thị tên level, điểm hiện tại, điểm mục tiêu và số lượt còn lại.</td></tr>
+<tr><td>Popup kết quả</td><td>Hiển thị thông báo thắng hoặc thua khi kết thúc màn.</td></tr>
+</table>
+<h2>2.5. Điều khiển</h2>
+<p>Trong scene gameplay, người chơi nhấn chuột lên viên đá, kéo đến ô kế bên rồi thả. Hướng kéo được xác định theo trục có khoảng dịch chuyển lớn hơn. Nếu kéo quá ngắn, lựa chọn bị hủy. Ngưỡng kéo tối thiểu hiện khai báo là 0,35 đơn vị world trong <code>BoardGameplay</code>.</p>
+<h2>2.6. Thiết kế level và dữ liệu mẫu</h2>
+<p>Level được lưu dưới dạng asset <code>LevelScriptableObj</code>. Một số asset đang có trong thư mục <code>Assets/ScriptableObjects/LevelSO</code>:</p>
+<table>
+<tr><th>Asset</th><th>Cấu hình đọc được</th><th>Ghi chú</th></tr>
+<tr><td>Test_Level</td><td>10 × 10; 11 lượt; mục tiêu 30.000 điểm</td><td>Cấu hình thử nghiệm trong project.</td></tr>
+<tr><td>GeneratedLv</td><td>10 × 10; 11 lượt; mục tiêu 30.000 điểm</td><td>Cùng tên level hiển thị Test Level theo asset.</td></tr>
+<tr><td>level-2</td><td>5 × 5; 5 lượt; mục tiêu 99.999 điểm</td><td>Asset cấu hình nhỏ, tên hiển thị hiện còn là tên nháp.</td></tr>
+</table>
+<p>Đây là các giá trị cấu hình được lưu trong project, không phải kết quả cân bằng độ khó. Khi bắt đầu, BoardGenerator sao chép dữ liệu level sang bản runtime để các thay đổi trong khi chơi không trực tiếp sửa asset gốc.</p>
+<h2>2.7. Luồng giao diện (UI/UX)</h2>
+<p>Khi khởi tạo, tên level, mục tiêu, điểm ban đầu và số lượt được đưa lên UI. Khi người chơi ghép đá, điểm và số lượt được cập nhật. Đến khi hết lượt, UI bật popup thắng hoặc thua. Luồng code hiện có cũng có nút retry thông qua <code>GameMaster.OnButtonRetry</code>. Báo cáo không giả định có menu chọn màn hoặc hệ thống tạm dừng nếu không thấy trong phần mã đã kiểm tra.</p>
+<h2>2.8. Hình ảnh và âm thanh</h2>
+<p>Prefab <code>GemPrefab</code> dùng làm mẫu hiển thị đá, còn <code>backgroundCellPrefab</code> dùng cho nền ô. Sprite và tên đá/ô được lấy từ asset dữ liệu. <code>BoardVisual</code> dùng DOTween cho các hiệu ứng; <code>SoundManager</code> quản lý nhạc nền và các hiệu ứng âm thanh.</p>
+
+<div class="pagebreak">
+<h1>PHẦN 3: CẤU TRÚC PROJECT VÀ TÀI NGUYÊN</h1>
+<h2>3.1. Cây thư mục liên quan</h2>
+<table>
+<tr><th>Thư mục</th><th>Nội dung chính</th></tr>
+<tr><td><code>Assets/Scenes</code></td><td><code>Match3Gem.unity</code> và <code>Match3Gem_LevelEditor.unity</code>.</td></tr>
+<tr><td><code>Assets/Scripts</code></td><td>Điều phối game, gameplay, tạo/hiển thị bảng, UI, editor và tiện ích.</td></tr>
+<tr><td><code>Assets/ScriptableObjects</code></td><td>Asset cấu hình level, loại đá và loại ô.</td></tr>
+<tr><td><code>Assets/Prefabs</code></td><td>Prefab viên đá, nền ô và prefab âm thanh.</td></tr>
+<tr><td><code>Assets/Textures</code>, <code>Assets/FX</code>, <code>Assets/SFX</code></td><td>Hình ảnh, hiệu ứng hạt và âm thanh sử dụng trong project.</td></tr>
+<tr><td><code>Assets/Plugins</code></td><td>Thư viện bên ngoài, gồm DOTween và các plugin khác.</td></tr>
+<tr><td><code>Assets/TextMesh Pro</code></td><td>TextMesh Pro cùng các tài nguyên/ví dụ đi kèm package.</td></tr>
+</table>
+<h2>3.2. Scene</h2>
+<p><code>Match3Gem.unity</code> là scene chơi chính. <code>Match3Gem_LevelEditor.unity</code> chứa công cụ chỉnh level. Project còn có scene mẫu của TextMesh Pro và scene recovery do Unity tạo; các scene đó không được xem là scene gameplay chính trong báo cáo này.</p>
+<h2>3.3. Prefab và asset dữ liệu</h2>
+<ul>
+<li><code>GemPrefab.prefab</code>: mẫu GameObject hiển thị một viên đá.</li>
+<li><code>backgroundCellPrefab.prefab</code>: mẫu nền ô trên bảng.</li>
+<li><code>LevelScriptableObj</code>: dữ liệu tên level, kích thước, số lượt, mục tiêu điểm, pool đá và danh sách cell.</li>
+<li><code>GemScriptableObj</code>: dữ liệu tên, loại và sprite của một loại đá.</li>
+<li><code>CellScriptableObj</code>: dữ liệu tên, loại và sprite của cell như Normal hoặc Blocked.</li>
+</ul>
+<h2>3.4. Các script chính</h2>
+<table>
+<tr><th>Script</th><th>Trách nhiệm</th></tr>
+<tr><td><code>GameMaster.cs</code></td><td>Khởi tạo luồng chơi, quản lý state, điểm, lượt, mục tiêu, retry và kết quả màn.</td></tr>
+<tr><td><code>BoardGenerator.cs</code></td><td>Tạo lưới runtime, nạp cell, chọn đá ban đầu, hạn chế match có sẵn và tìm nước đi hợp lệ.</td></tr>
+<tr><td><code>BoardGameplay.cs</code></td><td>Nhận thao tác kéo, đổi đá, quét match, trừ lượt, xóa, xử lý trọng lực, thêm đá và xáo bảng.</td></tr>
+<tr><td><code>BoardVisual.cs</code></td><td>Tạo hình ảnh bảng, đồng bộ sprite và animation với dữ liệu gameplay.</td></tr>
+<tr><td><code>GameUI.cs</code></td><td>Cập nhật chữ trên HUD, bật/tắt popup thắng/thua và phát âm thanh kết quả.</td></tr>
+<tr><td><code>LevelEditorTool.cs</code></td><td>Hiển thị level trong editor; cho phép chọn đá bằng phím 1–6 và đổi loại ô theo thao tác chuột phải.</td></tr>
+<tr><td><code>SoundManager.cs</code></td><td>Phát nhạc và hiệu ứng âm thanh qua AudioSource.</td></tr>
+<tr><td><code>CustomGrid2D.cs</code>, <code>CellData.cs</code></td><td>Hỗ trợ lưới tọa độ và lưu dữ liệu từng ô.</td></tr>
+</table>
+
+<div class="pagebreak">
+<h1>PHẦN 4: KIẾN TRÚC VÀ HIỆN THỰC HÓA</h1>
+<h2>4.1. Kiến trúc tổng thể</h2>
+<p>Logic được chia theo trách nhiệm: <code>GameMaster</code> điều phối; <code>BoardGenerator</code> và <code>CellData</code> giữ/tạo trạng thái logic; <code>BoardGameplay</code> xử lý luật và tương tác; <code>BoardVisual</code> trình bày hình ảnh; <code>GameUI</code> trình bày thông tin. Cách tách này giúp phần kiểm tra match không phải tự quản lý toàn bộ sprite, còn phần animation không quyết định điều kiện thắng.</p>
+<table>
+<tr><th>Luồng dữ liệu</th><th>Ý nghĩa</th></tr>
+<tr><td>Level asset → BoardGenerator</td><td>Đọc cấu hình, tạo bản runtime và khởi tạo bảng.</td></tr>
+<tr><td>BoardGameplay → BoardGenerator</td><td>Đọc và cập nhật viên đá ở các tọa độ.</td></tr>
+<tr><td>BoardGameplay → BoardVisual</td><td>Yêu cầu chạy animation đổi, xóa, rơi, bổ sung hoặc xáo bảng.</td></tr>
+<tr><td>BoardGameplay → GameMaster → GameUI</td><td>Báo số viên đã xóa, cập nhật điểm/lượt và kiểm tra kết quả.</td></tr>
+</table>
+<h2>4.2. Khởi tạo màn chơi</h2>
+<ol>
+<li><code>GameMaster.Start</code> đặt trạng thái Busy, khởi chạy nhạc và bắt đầu coroutine khởi tạo.</li>
+<li><code>BoardGenerator.Init</code> nhận level đang chọn. Level được sao chép sang ScriptableObject runtime; dữ liệu cell được sao chép để tránh chỉnh trực tiếp asset gốc.</li>
+<li>Lưới logic được tạo theo chiều rộng/cao. Các ô trống được bổ sung dữ liệu; ô bị chặn không nhận đá.</li>
+<li>Đá ngẫu nhiên được chọn theo hướng tránh tạo ngay ba viên giống nhau liền kề khi có thể. Generator lặp lại việc tạo bảng nếu chưa tìm thấy nước đi hợp lệ.</li>
+<li><code>BoardVisual.Init</code> tạo sprite nền và đá theo dữ liệu; sau animation khởi tạo, state chuyển sang PlayerMove.</li>
+<li>GameMaster nạp điểm ban đầu bằng 0, số lượt, tên level và mục tiêu lên UI.</li>
+</ol>
+<h2>4.3. Nhận thao tác và hoán đổi</h2>
+<p><code>BoardGameplay.Update</code> chỉ đọc input khi GameMaster đang ở trạng thái PlayerMove. Khi nhấn chuột, vị trí chuột được đổi sang tọa độ bảng để tìm ô. Khi thả, code chọn hướng ngang/dọc dựa vào độ kéo, tìm ô liền kề và loại bỏ các vị trí không hợp lệ.</p>
+<p>Hai sprite được animation đổi chỗ trước; sau đó dữ liệu hai viên trong cell được hoán đổi và bảng được quét. Nếu không có match, dữ liệu và hình ảnh được trả về như cũ. Nếu có match, game trừ lượt và chuyển sang xử lý nhóm ghép.</p>
+<h2>4.4. Quét và xóa nhóm ghép</h2>
+<p>Với mỗi ô có đá, hàm tìm match kiểm tra các ô liên tiếp cùng loại theo hai hướng ngang và dọc. Nhóm từ ba viên trở lên được đưa vào danh sách xóa; danh sách loại bỏ các ô trùng để một ô không bị tính lặp. Sau đó điểm được cộng, hiệu ứng xóa chạy và dữ liệu đá tại các cell được đặt về rỗng.</p>
+<h2>4.5. Rơi, bổ sung và chuỗi ghép</h2>
+<p>Sau khi xóa, các viên còn lại được xử lý theo cột để lấp khoảng trống phía dưới. Các vị trí trống phía trên được bổ sung bằng đá trong pool của level. Game quét lại bảng; nếu phát hiện match tự phát, tiếp tục cộng điểm, xóa, làm rơi và bổ sung. Vòng lặp kết thúc khi không còn nhóm ghép.</p>
+<h2>4.6. Điểm, lượt và trạng thái</h2>
+<table>
+<tr><th>State</th><th>Ý nghĩa</th></tr>
+<tr><td><code>Busy</code></td><td>Game đang khởi tạo hoặc chạy logic/animation; khóa input.</td></tr>
+<tr><td><code>PlayerMove</code></td><td>Bảng đã ổn định; người chơi được thao tác.</td></tr>
+<tr><td><code>GameOver</code></td><td>Màn đã kết thúc; không nhận lượt chơi mới.</td></tr>
+</table>
+<p><code>GameMaster.AddScore</code> nhận số viên bị xóa, tính điểm theo hệ số nhóm ghép rồi cập nhật HUD. Khi lượt bằng 0, coroutine chờ game trở lại PlayerMove rồi so sánh điểm hiện tại với mục tiêu để bật popup thắng hoặc thua. Điều này giúp tránh kết luận giữa lúc chuỗi animation còn đang chạy.</p>
+<h2>4.7. Hình ảnh, âm thanh và level editor</h2>
+<p><code>BoardVisual</code> quản lý các đối tượng hiển thị và dùng DOTween cho chuyển động, fade và scale. <code>SoundManager</code> tạo/phát AudioSource cho nhạc nền và hiệu ứng. <code>LevelEditorTool</code> là công cụ trong Unity để trực quan chỉnh cell và loại đá của asset level; nó không phải luật chơi ở runtime.</p>
+
+<div class="pagebreak">
+<h1>PHẦN 5: KIỂM THỬ, ĐÓNG GÓI VÀ HƯỚNG PHÁT TRIỂN</h1>
+<h2>5.1. Kịch bản kiểm thử chức năng đề xuất</h2>
+<p>Bảng dưới là các trường hợp nên chạy trong Unity Editor. Đây là kế hoạch kiểm thử; chưa được ghi nhận là đã thực thi.</p>
+<table>
+<tr><th style="width:8%">#</th><th style="width:34%">Thao tác</th><th>Kết quả mong đợi</th></tr>
+<tr><td>1</td><td>Khởi chạy scene chơi với asset level hợp lệ.</td><td>Bảng được tạo, không có match tự phát ban đầu nếu generator tìm được cấu hình; HUD hiện đúng mục tiêu/lượt.</td></tr>
+<tr><td>2</td><td>Đổi hai viên kề nhau để tạo match 3.</td><td>Đá đổi chỗ, nhóm bị xóa, điểm tăng, lượt giảm một.</td></tr>
+<tr><td>3</td><td>Đổi hai viên nhưng không tạo match.</td><td>Đá trở về chỗ cũ; điểm và số lượt không đổi.</td></tr>
+<tr><td>4</td><td>Tạo match 4 hoặc lớn hơn.</td><td>Nhóm hợp lệ bị xóa và tính hệ số điểm tương ứng.</td></tr>
+<tr><td>5</td><td>Tạo chuỗi ghép sau khi đá rơi/bổ sung.</td><td>Game tự xử lý nhóm tiếp theo trước khi mở input lại.</td></tr>
+<tr><td>6</td><td>Thử kéo vào ô ngoài bảng hoặc ô bị chặn.</td><td>Không xảy ra hoán đổi không hợp lệ.</td></tr>
+<tr><td>7</td><td>Đưa bảng về trạng thái không còn nước đi.</td><td>Game xáo các viên và tạo lại trạng thái có nước đi.</td></tr>
+<tr><td>8</td><td>Kết thúc lượt cuối với điểm đạt/chưa đạt mục tiêu.</td><td>Hiện đúng popup thắng/thua sau khi animation kết thúc.</td></tr>
+<tr><td>9</td><td>Nhấn Retry sau khi kết thúc.</td><td>Trạng thái, bảng, điểm và lượt được khởi tạo lại theo level đã chọn.</td></tr>
+</table>
+<h2>5.2. Quy trình đóng gói đề xuất</h2>
+<ol>
+<li>Mở project bằng phiên bản Unity tương thích và chờ hoàn tất import package.</li>
+<li>Mở <code>Match3Gem.unity</code>, kiểm tra các tham chiếu Inspector: level, prefab, camera, UI, âm thanh và các component.</li>
+<li>Chạy các kịch bản kiểm thử ở mục 5.1; kiểm tra Console để phát hiện lỗi tham chiếu hoặc lỗi runtime.</li>
+<li>Chọn nền tảng đích trong Build Settings/Build Profiles và cấu hình kích thước, input, tên sản phẩm.</li>
+<li>Tạo build thử, chạy build độc lập và kiểm tra thao tác cùng UI trên nền tảng đích.</li>
+</ol>
+<p class="note">Trong phạm vi báo cáo này, chưa chạy Unity Editor, test tự động hoặc quy trình Build. Vì vậy các bước trên là hướng dẫn xác minh trước khi nộp/đóng gói, không phải kết quả build đã được kiểm chứng.</p>
+<h2>5.3. Đánh giá phạm vi hiện tại</h2>
+<p>Project đã có vòng chơi cốt lõi từ sinh bảng đến ghép, tính điểm, cascade, xáo bảng và kết thúc theo mục tiêu. Dữ liệu level và hình ảnh được tách thành asset; editor tool hỗ trợ thao tác thiết kế level. Một số dữ liệu trong asset mang tên thử nghiệm, nên cần kiểm tra lại level được gán trong Inspector trước khi trình diễn.</p>
+<h2>5.4. Hướng phát triển</h2>
+<ul>
+<li>Hoàn thiện màn hình chọn level và luồng chuyển giữa nhiều màn.</li>
+<li>Triển khai hành vi gameplay cho các loại đá đặc biệt nếu muốn dùng GemSpecialType.</li>
+<li>Mở rộng mục tiêu level (ví dụ thu thập vật phẩm) và bổ sung hướng dẫn người chơi.</li>
+<li>Bổ sung lưu tiến độ, cài đặt âm lượng bằng PlayerPrefs; phần lưu cache trong SoundManager hiện đang để dạng comment.</li>
+<li>Viết test cho logic match, tính điểm, trọng lực, sinh level và kiểm tra nước đi.</li>
+<li>Đánh giá lại bảng điểm mục tiêu/lượt bằng playtest để cân bằng độ khó.</li>
+</ul>
+<h2>5.5. Kết luận</h2>
+<p>Match-3 Gem là project Unity 2D thực hành một vòng gameplay giải đố phổ biến. Điểm đáng chú ý về lập trình là tách dữ liệu level, logic bảng, xử lý input, hiệu ứng và UI thành các component khác nhau. Qua việc theo dõi luồng từ đổi đá đến quét match, xử lý cascade và kiểm tra kết quả, người mới có thể học cách dữ liệu runtime phối hợp với hình ảnh trong Unity. Các hướng phát triển tiếp theo chủ yếu là hoàn thiện nội dung level, kiểm thử và đóng gói.</p>
+<h2>Tài liệu tham chiếu</h2>
+<ul>
+<li>Source project: <code>Assets/Scripts/GameMaster.cs</code>, <code>Assets/Scripts/-Board Management/</code>, <code>Assets/Scripts/GameUI.cs</code>, <code>Assets/Scripts/LevelEditorTool.cs</code>.</li>
+<li>Asset dữ liệu: <code>Assets/ScriptableObjects/</code>; scene và prefab trong <code>Assets/Scenes/</code>, <code>Assets/Prefabs/</code>.</li>
+<li>Package manifest: <code>Packages/manifest.json</code>.</li>
+<li>PDF tham khảo do người dùng cung cấp: “Báo cáo Lập trình Game cơ bản - Hotpot Loop”.</li>
+</ul>
+</div>
+</body>
+</html>
