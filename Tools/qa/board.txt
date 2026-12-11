@@ -1,0 +1,6 @@
+D X C D X
+X C D X C
+C D # C D
+D X H X C
+H Hh D X S
+2 1 2 0

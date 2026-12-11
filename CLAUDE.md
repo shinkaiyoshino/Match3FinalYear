@@ -1,0 +1,126 @@
+# Match-3 Gem (Xmas Zen): project notes
+
+Unity 6 (6000.3.7f1), built-in render pipeline, 2D. A calm Christmas match-3 for relaxed players
+(target audience: adults 35+ who like gentle, unhurried puzzles). Main scene: `Assets/Scenes/Match3Gem.unity`;
+level editor scene: `Assets/Scenes/Match3Gem_LevelEditor.unity`.
+
+This file records what Claude (Claude Code) changed in the project on 2026-12-11, how it works, and the tools
+used, so a person or a later Claude session can pick it up.
+
+---
+
+## 1. What was added
+
+### Special gems (strict Candy Crush rules)
+| Match | Creates | Fires |
+|---|---|---|
+| 4 in a line | Line bomb (stripes; horizontal match -> clears a column, vertical -> a row; flip with `lineBombPerpendicularToMatch`) | when matched or hit by a blast |
+| L / T / + shape | Square bomb (gift ribbon, 3x3; `squareBombRadius`) | when matched or hit |
+| 5 in a line | Colour bomb (rainbow bauble) | swap with any gem: clears every gem of that type |
+| 2x2 square | Seeker (snowflake): clears a plus around itself, then flies to a random gem | when matched or hit |
+
+A special swapped with a normal gem without making a match swaps back (strict rule); the colour bomb is the exception.
+
+**Combos (swap two specials):** line+line = row + column; line+square = 3 rows + 3 columns; square+square = 5x5;
+seeker+seeker = 3 seekers; seeker+line/square = seeker carries that blast to where it lands;
+colour bomb+special = every gem of that colour becomes that special and fires; colour bomb x2 = whole board.
+
+Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay.IEProcessActivations`).
+
+### Rules and scoring (`Match3Config`)
+- Match: gems x 600 x (1 / 2 / 3 for 3 / 4 / 5+ or L/T); blasted gems 300 each; cascades add x0.5 per step (cap x3).
+  Each matched group is scored on its own (the old code added up all groups of a cascade as one).
+- Win as soon as the target is reached; leftover moves play a **bonus finale** (gems become line bombs and fire,
+  +500 per move), then the win popup. Out of moves below target = lose.
+- Help for players: tap a gem then a neighbour to swap (as well as swiping), a gentle hint after 6 s idle,
+  swipe threshold in cells, presses on UI buttons never touch the board.
+
+### Look and feel
+- Every visible change is eased with DOTween (nothing pops or is cut): menu <-> game (CanvasGroup fades),
+  popups, "Target reached!" banner, board build / exit waves, swap, merge into a special, clear (squash, shrink,
+  fade), falling with a soft landing squash, refill, shuffle, score count-up, music fades.
+  Checked at runtime: the menu fades 0 -> 1 over ~0.34 s with sine easing.
+- Light background snowfall ("Snowfall (background)" in the scene, ~4.5 flakes/s, drifting, behind the board).
+- Floating score text, special-created glow, line beams (stop at the board edge), snow-powder square blast,
+  colour rays, seeker flight with trail, combo flash.
+
+### Audio (ElevenLabs)
+16 cues x 3-4 takes of Christmas SFX (music box, celesta, sleigh bells, soft snow) + 2 calm 120 s music loops,
+trimmed / levelled / OGG. Provisional picks are wired in `Match3AudioConfig`; every take is in the project so
+any pick can be swapped in the Inspector. Details, prompts, levels: `Audio-work/SOUND.md`.
+Licence for the ElevenLabs plan was not re-checked: read the plan's terms before a commercial release.
+
+### Fixes along the way
+- Board regeneration retries now re-roll (they used to keep the first layout); no 2x2 squares at start.
+- O(1) cell lookup (`BoardGenerator.m_cells`) instead of a list search per cell.
+- Released clear particles are destroyed (they used to pile up for the whole game).
+- `CustomGrid2D` is a plain class (Unity warned on `new` of a MonoBehaviour).
+- Sound / music mute is saved in PlayerPrefs (old TODO in `SoundManager`).
+- Retry stops a move or win/lose sequence still running, so no stale popup can appear.
+- DOTween capacity raised at start (big combos run hundreds of tweens).
+
+---
+
+## 2. Where things are
+
+| Path | What |
+|---|---|
+| `Assets/Scripts/GameMaster.cs` | flow: menu, score, moves, win / finale / lose, retry, music |
+| `Assets/Scripts/-Board Management/BoardGameplay.cs` | rules: input, match shapes, specials, combos, blast waves, gravity, shuffle, hint, finale |
+| `Assets/Scripts/-Board Management/BoardVisual.cs` | everything drawn on the board (all tweens + VFX spawns) |
+| `Assets/Scripts/-Board Management/BoardGenerator.cs` | runtime copy of the level, generation, possible-move search |
+| `Assets/Scripts/-Board Management/Match3Types.cs` | `MatchGroup`, `Activation`, `BlastKind` |
+| `Assets/Scripts/GameUI.cs` | HUD, menu, popups, banner (CanvasGroup fades) |
+| `Assets/Scripts/-VFX/` | `GemView` (one gem's look), `FxPlayer` (generic VFX prefab player), `ScorePopup`, `SnowfallEffect` |
+| `Assets/Scripts/-ScriptableObject/Match3*Config.cs` | config asset types |
+| `Assets/Scripts/Editor/Match3XmasSetup.cs` | **Tools > Match3 > Setup Xmas Polish** |
+| `Assets/Scripts/Editor/XmasFxImportSettings.cs` | import rules for the FX textures / new audio folders |
+
+### Change things in the Inspector (no code)
+- `Assets/ScriptableObjects/Config/Match3Config.asset`: scores, rules, finale, hint, all timings.
+- `Assets/ScriptableObjects/Config/Match3VfxConfig.asset`: special-gem sprites, every VFX prefab, gem tint colours.
+- `Assets/ScriptableObjects/Config/Match3AudioConfig.asset`: each sound (several clips, volume, pitch spread), music + volumes.
+- `Assets/FX/Prefabs/Match3/*`: VFX prefabs; fade / scale / tint timings on the `FxPlayer` of each root.
+- `Assets/Prefabs/GemPrefab.prefab`: `GemView` + `overlay` / `frame` children.
+- Scene: "Snowfall (background)" (normal ParticleSystem; authored for camera size 5, scaled to the camera),
+  "UI-target-reached-banner" under Match3UI, config links on "--- GameMaster".
+
+**Tools > Match3 > Setup Xmas Polish** creates any of the above that is missing and only fills empty fields,
+so it never overwrites edits. Delete an asset / object to have it rebuilt.
+
+### Replacing art
+Textures in `Assets/Textures/XmasFX/` are drawn by `Tools/gen_xmas_textures.py` (Python + Pillow;
+`--force` to redraw). Drop a PNG with the same name to replace one; files dropped in that folder import as
+sprites, 1 unit across. Highest value to replace: the five `special_*.png` (512x512, transparent).
+
+---
+
+## 3. Claude setup used (in this repo)
+
+- `.mcp.json`
+  - `unity-editor-mcp`: `unity mcp` (Unity CLI). Needs the **Unity Pipeline** package (`com.unity.pipeline`,
+    already in `Packages/manifest.json`) and the Editor open on this project. If calls hang after entering Play
+    Mode, bring the Unity window to the front: Unity throttles a background Editor.
+  - `elevenlabs`: ElevenLabs MCP (sign in through `/mcp`). Generations spend credits.
+- `.claude/skills/`
+  - `transition-smoothness`: audit and rules for eased transitions (used for every show / hide / clear).
+  - `elevenlabs-audio`: sound pass: cue list -> prompts -> generate -> trim / level -> measure -> listening page.
+- `Tools/qa/` (run with Unity MCP `script_eval` or `unity` CLI in Play Mode):
+  `play.cs` presses Play; `setboard.cs` lays out `board.txt` and makes one real swap through `BoardGameplay`
+  (letters S/H/D/X/C, suffix h/v/b/c/s for specials; see the file header). Slow time with
+  `runtime_set_time_scale` and capture with `capture_game_view source=camera` to see VFX.
+- `Audio-work/`: `cues.json`, `plan/` (prompts, targets), `SOUND.md`. Raw takes + listening page
+  (`Audio-work/takes/index.html`) are local only (git-ignored).
+
+## 4. Verified / not verified
+Verified in Play Mode (scripted swaps + camera captures): line bomb, square bomb, colour bomb, seeker creation;
+seeker firing and flight; line+square, colour bomb+line, colour bomb x2 combos; scores for each; finale and win
+popup; retry exit / rebuild; menu fade; hint; 0 console errors.
+Not verified: how the sounds sound (pick by ear on the listening page), portrait / phone resolutions,
+a frame-by-frame recording check (Unity Recorder + the skill's `frame-jumps.mjs`).
+
+## 5. Open points
+- Level 2 target (10,000) is easy with specials: consider raising it.
+- `Match3Game_Report_Source.html` (course report) does not describe the new features yet.
+- Snow is hidden on the main menu (the menu panel is opaque); a second snow layer could sit above it.
+- Gems falling into a column pass visually over blocked cells (same as the original behaviour).
