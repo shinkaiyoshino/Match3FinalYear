@@ -250,15 +250,34 @@ public class GemView : MonoBehaviour
     }
 
     //------------------------------------------------------------------
+    // Charge (anticipation before a special fires)
+    //------------------------------------------------------------------
+    public Tween PlayCharge(float duration)
+    {
+        KillVisualTweens();
+        StopHint();
+        SetLifted(true);
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        seq.Join(Visual.DOScale(m_visualBaseScale * 1.28f, duration).SetEase(Ease.OutQuad));
+        seq.Join(m_sprite.DOColor(new Color(1.8f, 1.8f, 1.8f, 1f), duration).SetEase(Ease.OutQuad));
+        seq.Join(Visual.DOPunchRotation(new Vector3(0, 0, 9f), duration, 6, 0.5f));
+        if (m_overlay != null && m_overlay.sprite != null)
+            seq.Join(m_overlay.DOFade(1f, duration * 0.5f));
+        return seq;
+    }
+
+    //------------------------------------------------------------------
     // Clear
     //------------------------------------------------------------------
     // Squash, then shrink + fade, release the authored particles, destroy at the end of the tween
-    public Tween PlayClear(float duration, float delay, Transform particleParent)
+    public Tween PlayClear(float duration, float delay, Transform particleParent, bool flash = true)
     {
         KillVisualTweens();
         StopHint();
         Sequence seq = DOTween.Sequence().SetLink(gameObject).SetDelay(delay);
         seq.Append(Visual.DOScale(m_visualBaseScale * 1.15f, duration * 0.3f).SetEase(Ease.OutQuad));
+        if (flash) // brief brighten as it pops (colour above 1 lifts the gem towards white)
+            seq.Join(m_sprite.DOColor(new Color(1.7f, 1.7f, 1.7f, 1f), duration * 0.3f).SetEase(Ease.OutQuad));
         seq.AppendCallback(() => ReleaseParticles(particleParent));
         seq.Append(Visual.DOScale(m_visualBaseScale * 0.2f, duration * 0.7f).SetEase(Ease.InBack));
         seq.Join(m_sprite.DOFade(0f, duration * 0.7f).SetEase(Ease.InQuad));

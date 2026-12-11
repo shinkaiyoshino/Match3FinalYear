@@ -7,12 +7,12 @@ using UnityEngine.EventSystems;
 // Board rules: input, swap, match shapes, special gems, combos, chain reactions, gravity, shuffle, hint, finale.
 // Data changes here first; BoardVisual animates them. Rules/timing come from Match3Config.
 //
-// Special gems (Candy Crush style, strict):
+// Special gems:
 //   match 4 in a line      -> line bomb (clears a column for a horizontal match, a row for a vertical one)
 //   L / T / + shape        -> square bomb (3x3)
 //   match 5 in a line      -> colour bomb (swap it with any gem to clear every gem of that type)
 //   2x2 square             -> seeker (clears a plus around itself, then flies to a gem)
-//   Line / square / seeker bombs fire when matched or hit by another blast.
+//   Specials fire when swapped (config swapFiresSpecials, no match needed), when matched, or when hit by a blast.
 //   Swapping two specials always combines them (see IESwapCombo).
 public class BoardGameplay : MonoBehaviour
 {
@@ -215,7 +215,8 @@ public class BoardGameplay : MonoBehaviour
 
         bool isCombo = (from.HasSpecial && to.HasSpecial) ||
                        from.specialType == GemSpecialType.BombClearSameGem ||
-                       to.specialType == GemSpecialType.BombClearSameGem;
+                       to.specialType == GemSpecialType.BombClearSameGem ||
+                       (m_config.swapFiresSpecials && (from.HasSpecial || to.HasSpecial));
         if (isCombo)
         {
             m_gameMaster.OnMoveSpend();
@@ -297,6 +298,13 @@ public class BoardGameplay : MonoBehaviour
                 // Colour bomb + normal gem: clear every gem of that type
                 acts.Add(new Activation { x = bomb.x, y = bomb.y, kind = BlastKind.Color, color = partner.currentContainedGem.gemType });
             }
+        }
+        else if (!(from.HasSpecial && to.HasSpecial))
+        {
+            // One special swapped with a normal gem: it fires where it landed (any match the normal gem
+            // made is resolved after the blast and the refill)
+            CellData special = to.HasSpecial ? to : from;
+            acts.Add(ActivationFor(special));
         }
         else
         {
@@ -437,6 +445,17 @@ public class BoardGameplay : MonoBehaviour
                 if (!clear.TryGetValue(c, out float existing) || existing > delay)
                     clear[c] = delay;
             }
+
+            // the specials about to fire swell and brighten for a moment (anticipation)
+            var charging = new List<CellData>();
+            foreach (var act in wave)
+            {
+                CellData origin = m_board.GetCellData(act.x, act.y);
+                if (origin != null && origin.HasGem && !charging.Contains(origin))
+                    charging.Add(origin);
+            }
+            if (charging.Count > 0)
+                yield return StartCoroutine(m_visual.IEChargeSpecials(charging));
 
             foreach (var act in wave)
             {

@@ -183,3 +183,74 @@ def soft_frame(S=256):
     m = m.filter(ImageFilter.GaussianBlur(big * .02))
     img = Image.new("RGBA", (big, big), (255, 255, 255, 0)); img.putalpha(m); return down(img, S)
 save(soft_frame(), "fx_soft_frame.png")
+
+# rounded board panel (9-sliced in Unity: border 48 px on each side)
+def board_panel(S=128, radius=40):
+    big = S * SS; m = Image.new("L", (big, big)); d = ImageDraw.Draw(m)
+    d.rounded_rectangle([0, 0, big - 1, big - 1], radius=radius * SS, fill=255)
+    img = Image.new("RGBA", (big, big), (255, 255, 255, 0)); img.putalpha(m); return down(img, S)
+save(board_panel(), "board_panel.png")
+
+# gem shard: a small faceted chip (light top facet, darker lower facet) tinted with the gem colour by particles
+def shard(S=64):
+    big = S * SS; img = Image.new("RGBA", (big, big), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    pts = [(big * .5, big * .06), (big * .92, big * .42), (big * .62, big * .94), (big * .14, big * .7), (big * .1, big * .3)]
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    d.polygon([pts[0], pts[1], (big * .5, big * .5), pts[4]], fill=(255, 255, 255, 255))
+    d.polygon([(big * .5, big * .5), pts[1], pts[2], pts[3]], fill=(205, 205, 205, 255))
+    d.polygon([(big * .5, big * .5), pts[3], pts[4]], fill=(230, 230, 230, 255))
+    return down(img, S)
+save(shard(), "fx_shard.png")
+
+# Christmas-night sky: deep night at the top, indigo, then a warm glow of Christmas lights at the bottom.
+# Stretched to fill the screen (a smooth vertical ramp, so any aspect works). Light dithering avoids banding.
+def night_gradient(W=64, H=1024):
+    import random
+    rnd = random.Random(7)
+    stops = [(0.00, (8, 12, 36)), (0.40, (22, 30, 74)), (0.66, (46, 38, 92)),
+             (0.84, (112, 56, 84)), (0.94, (186, 98, 70)), (1.00, (238, 158, 84))]
+    img = Image.new("RGB", (W, H)); px = img.load()
+    for y in range(H):
+        t = y / (H - 1)
+        for i in range(len(stops) - 1):
+            if stops[i][0] <= t <= stops[i + 1][0]:
+                a, b = stops[i], stops[i + 1]; f = (t - a[0]) / (b[0] - a[0]); f = f * f * (3 - 2 * f)
+                c = [a[1][k] + (b[1][k] - a[1][k]) * f for k in range(3)]; break
+        for x in range(W):
+            px[x, y] = tuple(max(0, min(255, int(v + rnd.uniform(-1.2, 1.2)))) for v in c)
+    return img
+save(night_gradient(), "bg_xmas_night.png")
+
+def paste_clipped(dst, src, x, y):
+    # alpha_composite with a patch that may hang over the edges
+    sx0, sy0 = max(0, -x), max(0, -y)
+    sx1, sy1 = min(src.width, dst.width - x), min(src.height, dst.height - y)
+    if sx1 <= sx0 or sy1 <= sy0:
+        return
+    dst.alpha_composite(src.crop((sx0, sy0, sx1, sy1)), (x + sx0, y + sy0))
+
+# Blurred Christmas lights (bokeh) along the bottom of the screen, kept at a fixed aspect so the circles stay round
+def christmas_lights(W=2048, H=512):
+    import random
+    rnd = random.Random(12)
+    cols = [(255, 196, 92), (255, 120, 90), (120, 220, 140), (255, 232, 170), (255, 150, 60), (240, 90, 110), (150, 200, 255)]
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for blur, count, rmin, rmax, amax in ((18, 26, 40, 90, 120), (8, 40, 16, 40, 170), (3, 60, 5, 14, 220)):
+        for _ in range(count):
+            x = rnd.uniform(0, W); y = H - abs(rnd.gauss(0, H * 0.38)); r = rnd.uniform(rmin, rmax)
+            a = int(amax * (0.45 + 0.55 * (y / H)))
+            c = rnd.choice(cols)
+            # each light is blurred on a patch already filled with its own colour, so edges never go dark
+            pad = int(r + blur * 3 + 2); size = pad * 2
+            patch = Image.new("RGBA", (size, size), c + (0,))
+            ImageDraw.Draw(patch).ellipse([pad - r, pad - r, pad + r, pad + r], fill=c + (a,))
+            patch = patch.filter(ImageFilter.GaussianBlur(blur))
+            layer.alpha_composite(patch, (int(x) - pad, int(y) - pad)) if 0 <= int(x) - pad and int(x) + pad <= W and 0 <= int(y) - pad and int(y) + pad <= H else paste_clipped(layer, patch, int(x) - pad, int(y) - pad)
+    # warm haze rising from the bottom edge
+    haze = Image.new("RGBA", (W, H), (255, 170, 90, 0)); hp = haze.load()
+    for y in range(H):
+        a = int(110 * ((y / H) ** 2.2))
+        for x in range(W):
+            hp[x, y] = (255, 170, 90, a)
+    return Image.alpha_composite(haze, layer)
+save(christmas_lights(), "bg_xmas_lights.png")

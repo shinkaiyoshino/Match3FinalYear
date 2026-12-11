@@ -18,17 +18,30 @@ MonoBehaviour:
   seekerOverlay: {fileID: 21300000, guid: 70e9416d85765ce4dbf1c83048dacedc, type: 3}
   colorBombSprite: {fileID: 21300000, guid: 28dc21e4999f8b54f95008fd9a3b42ad, type: 3}
   specialPulsePeriod: 1.6
+  styleBoard: 1
+  cellColorA: {r: 0.2, g: 0.29, b: 0.5, a: 1}
+  cellColorB: {r: 0.24, g: 0.34, b: 0.57, a: 1}
+  blockedCellColor: {r: 0.55, g: 0.62, b: 0.8, a: 0.35}
+  boardPanel: {fileID: 21300000, guid: 824b265e25c73f74a99274558ff891dc, type: 3}
+  boardPanelColor: {r: 0.07, g: 0.11, b: 0.23, a: 0.92}
+  boardRimColor: {r: 0.8, g: 0.91, b: 1, a: 0.65}
+  boardPanelPadding: 0.22
+  boardRimWidth: 0.07
+  specialChargeDuration: 0.16
+  cameraShake: 0.05
+  clearFlash: 1
   selectionFrame: {fileID: 21300000, guid: 1a2aeda1400fba74494826eb8880eb26, type: 3}
   selectionColor: {r: 1, g: 0.95, b: 0.7, a: 0.9}
   hintColor: {r: 1, g: 1, b: 1, a: 0.75}
-  matchBurst: {fileID: 7647727299033078802, guid: a442595c388166d4aaf6bfc7c6b13dfb, type: 3}
-  specialCreated: {fileID: 4562558519306946494, guid: 09c8593d83c3ae848a3e1cc9855ff04d, type: 3}
-  lineBeam: {fileID: 7215114510511886408, guid: 0c2b502f77c552a44a7e24bf0033a554, type: 3}
-  squareBlast: {fileID: 5367316195946706243, guid: bb16e609a0b6a444094067a67941d07a, type: 3}
-  colorRay: {fileID: 486235732679482105, guid: decc8bb5fb0cbcc44bb35d3dc7ece104, type: 3}
-  colorBurst: {fileID: 5752694189906178590, guid: 7724e63ae5eb3f741be8a55239c1cbdd, type: 3}
-  seekerProjectile: {fileID: 7967453306594615842, guid: ae72daa0c968a7e42a7d3175294cbb3f, type: 3}
-  comboFlash: {fileID: 1598053853896350819, guid: ce33e863eabee5e44915b518e39619a2, type: 3}
+  matchBurst: {fileID: 7521084369136104323, guid: a442595c388166d4aaf6bfc7c6b13dfb, type: 3}
+  specialCreated: {fileID: 2434113105880642087, guid: 09c8593d83c3ae848a3e1cc9855ff04d, type: 3}
+  lineBeam: {fileID: 7439895500621225920, guid: 0c2b502f77c552a44a7e24bf0033a554, type: 3}
+  lineHead: {fileID: 8977026182788451938, guid: cffe57cc96e59594f96b4159581ead51, type: 3}
+  squareBlast: {fileID: 3455546631119833988, guid: bb16e609a0b6a444094067a67941d07a, type: 3}
+  colorRay: {fileID: 1659961191665771409, guid: decc8bb5fb0cbcc44bb35d3dc7ece104, type: 3}
+  colorBurst: {fileID: 1663444822515755382, guid: 7724e63ae5eb3f741be8a55239c1cbdd, type: 3}
+  seekerProjectile: {fileID: 1494886861032944574, guid: ae72daa0c968a7e42a7d3175294cbb3f, type: 3}
+  comboFlash: {fileID: 194008536556993580, guid: ce33e863eabee5e44915b518e39619a2, type: 3}
   scorePopup: {fileID: 2294383461636222379, guid: 7c6e9756c9d772b4aad093a4a0dffb6a, type: 3}
   gemColors:
   - gemType: 1

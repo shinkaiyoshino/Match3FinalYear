@@ -11,7 +11,7 @@ used, so a person or a later Claude session can pick it up.
 
 ## 1. What was added
 
-### Special gems (strict Candy Crush rules)
+### Special gems
 | Match | Creates | Fires |
 |---|---|---|
 | 4 in a line | Line bomb (stripes; horizontal match -> clears a column, vertical -> a row; flip with `lineBombPerpendicularToMatch`) | when matched or hit by a blast |
@@ -19,7 +19,9 @@ used, so a person or a later Claude session can pick it up.
 | 5 in a line | Colour bomb (rainbow bauble) | swap with any gem: clears every gem of that type |
 | 2x2 square | Seeker (snowflake): clears a plus around itself, then flies to a random gem | when matched or hit |
 
-A special swapped with a normal gem without making a match swaps back (strict rule); the colour bomb is the exception.
+**Swapping a special with any gem fires it right away** (no match needed, costs one move;
+`Match3Config.swapFiresSpecials`, untick for strict Candy Crush rules where it must be matched). The special
+fires from the cell it moved into; any match the other gem made resolves after the blast and the refill.
 
 **Combos (swap two specials):** line+line = row + column; line+square = 3 rows + 3 columns; square+square = 5x5;
 seeker+seeker = 3 seekers; seeker+line/square = seeker carries that blast to where it lands;
@@ -36,6 +38,17 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
   swipe threshold in cells, presses on UI buttons never touch the board.
 
 ### Look and feel
+- **Christmas-night background**: `BgNightGradient` (deep night sky -> indigo -> warm glow) and
+  `BgChristmasLights` (blurred Christmas lights along the bottom, aspect-locked so they stay round) under
+  CanvasBG; the original snowflake pattern (BgTop / BgBot) is kept as a soft frost at 35% opacity.
+- **Readable board**: cell tiles tinted deep winter navy in a soft checkerboard, a dark rounded panel with a
+  frosty rim under the board (`board_panel.png`, 9-sliced), blocked cells as see-through holes. Gems and
+  effects now stand out (they were light-on-white before). All colours in `Match3VfxConfig` > Board look.
+- **Effects** (rebuilt): additive glows, quick white impact flashes, shockwave rings racing outwards,
+  gem-coloured shards with gravity + spin, swirling sparkles when a special forms, a glowing comet that
+  travels along a line blast as the gems clear, a charge-up (swell + brighten + wobble) before any special
+  fires, gems flash brighter as they pop, and a gentle camera nudge on big blasts
+  (`Match3VfxConfig.cameraShake`, 0 = off).
 - Every visible change is eased with DOTween (nothing pops or is cut): menu <-> game (CanvasGroup fades),
   popups, "Target reached!" banner, board build / exit waves, swap, merge into a special, clear (squash, shrink,
   fade), falling with a soft landing squash, refill, shuffle, score count-up, music fades.
@@ -44,8 +57,9 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
 - Snow on the main menu ("Snowfall (menu)", drawn on the UIFront sorting layer above the menu canvas, bigger and
   brighter flakes). `GameUI.m_menuSnow` fades it in with the menu (pre-warmed, ~0.65 s) and out when Play is
   pressed, then stops and clears it, so it never covers the board.
-- Floating score text, special-created glow, line beams (stop at the board edge), snow-powder square blast,
-  colour rays, seeker flight with trail, combo flash.
+- Floating score text, line beams (stop at the board edge), colour rays, seeker flight with trail.
+- Per-part effect timing: `FxSpriteAnim` on a child sprite of a VFX prefab overrides delay / fade / scale /
+  spin for that part; `FxPlayer.m_untintedParticles` keeps e.g. the snow powder white.
 
 ### Audio (ElevenLabs)
 16 cues x 3-4 takes of Christmas SFX (music box, celesta, sleigh bells, soft snow) + 2 calm 120 s music loops,
@@ -94,7 +108,8 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 so it never overwrites edits. Delete an asset / object to have it rebuilt.
 
 ### Replacing art
-Textures in `Assets/Textures/XmasFX/` are drawn by `Tools/gen_xmas_textures.py` (Python + Pillow;
+Textures in `Assets/Textures/XmasFX/` (FX, special gems, board panel, `bg_xmas_night.png`,
+`bg_xmas_lights.png`) are drawn by `Tools/gen_xmas_textures.py` (Python + Pillow;
 `--force` to redraw). Drop a PNG with the same name to replace one; files dropped in that folder import as
 sprites, 1 unit across. Highest value to replace: the five `special_*.png` (512x512, transparent).
 
@@ -123,6 +138,10 @@ seeker firing and flight; line+square, colour bomb+line, colour bomb x2 combos; 
 popup; retry exit / rebuild; menu fade; hint; 0 console errors.
 Not verified: how the sounds sound (pick by ear on the listening page), portrait / phone resolutions,
 a frame-by-frame recording check (Unity Recorder + the skill's `frame-jumps.mjs`).
+
+Also verified after the visual pass: background + dark board render as intended; swapping a line bomb with
+a normal gem (no match) fires it (row cleared, 1,500 points, one move used); square-bomb swap shows flash,
+shockwave, shards, sparkles.
 
 ## 5. Open points
 - Level 2 target (10,000) is easy with specials: consider raising it.

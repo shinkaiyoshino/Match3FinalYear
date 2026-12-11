@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // Tools > Match3 > Setup Xmas Polish
 // Creates (only when missing, so your own edits are never overwritten):
@@ -28,6 +29,7 @@ public static class Match3XmasSetup
     public static void Run()
     {
         FixTextureImports();
+        SetPanelBorder();
         AssetDatabase.Refresh();
 
         var config = LoadOrCreate<Match3Config>($"{ConfigFolder}/Match3Config.asset");
@@ -94,6 +96,20 @@ public static class Match3XmasSetup
         }
     }
 
+    static void SetPanelBorder()
+    {
+        string path = $"{FxTexFolder}/board_panel.png";
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null || importer.spriteBorder != Vector4.zero)
+            return;
+        importer.spriteBorder = new Vector4(48, 48, 48, 48);
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect; // needed for Sliced draw mode
+        importer.SetTextureSettings(settings);
+        importer.SaveAndReimport();
+    }
+
     static Sprite Tex(string file) => AssetDatabase.LoadAssetAtPath<Sprite>($"{FxTexFolder}/{file}");
     static Texture2D Tex2D(string file) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{FxTexFolder}/{file}");
 
@@ -107,6 +123,8 @@ public static class Match3XmasSetup
         CreateMat("M_FxPuff", "Legacy Shaders/Particles/Alpha Blended", Tex2D("fx_snow_puff.png"));
         CreateMat("M_FxSnowflake", "Legacy Shaders/Particles/Alpha Blended", Tex2D("fx_snowflake.png"));
         CreateMat("M_Snowfall", "Legacy Shaders/Particles/Alpha Blended", Tex2D("fx_snow_sheet.png"));
+        CreateMat("M_FxShard", "Legacy Shaders/Particles/Alpha Blended", Tex2D("fx_shard.png"));
+        CreateMat("M_SpriteAdditive", "Legacy Shaders/Particles/Additive", null); // sprites bring their own texture
     }
 
     static void CreateMat(string name, string shaderName, Texture2D tex)
@@ -137,12 +155,14 @@ public static class Match3XmasSetup
         if (vfx.seekerOverlay == null) vfx.seekerOverlay = Tex("special_seeker.png");
         if (vfx.colorBombSprite == null) vfx.colorBombSprite = Tex("special_colorbomb.png");
         if (vfx.selectionFrame == null) vfx.selectionFrame = Tex("fx_soft_frame.png");
+        if (vfx.boardPanel == null) vfx.boardPanel = Tex("board_panel.png");
 
         EnsureFolder(FxPrefabFolder);
         if (vfx.matchBurst == null) vfx.matchBurst = BuildMatchBurst();
         if (vfx.specialCreated == null) vfx.specialCreated = BuildSpecialCreated();
         if (vfx.lineBeam == null) vfx.lineBeam = BuildBeam("VFX_LineBeam", 0.55f, true, 0.6f);
-        if (vfx.colorRay == null) vfx.colorRay = BuildBeam("VFX_ColorRay", 0.22f, true, 0.45f);
+        if (vfx.colorRay == null) vfx.colorRay = BuildBeam("VFX_ColorRay", 0.22f, true, 0.6f);
+        if (vfx.lineHead == null) vfx.lineHead = BuildLineHead();
         if (vfx.squareBlast == null) vfx.squareBlast = BuildSquareBlast();
         if (vfx.colorBurst == null) vfx.colorBurst = BuildColorBurst();
         if (vfx.seekerProjectile == null) vfx.seekerProjectile = BuildSeekerProjectile();
@@ -243,103 +263,173 @@ public static class Match3XmasSetup
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // ---- sprite / particle helpers for the richer VFX ----
+    static SpriteRenderer AddFxSprite(Transform parent, string name, string tex, float scale, Color color, int orderOffset, bool additive,
+                                      float delay, float fadeIn, float hold, float fadeOut, float startScale, float endScale,
+                                      bool tint = true, float spin = 0f, DG.Tweening.Ease ease = DG.Tweening.Ease.OutCubic)
+    {
+        var sr = AddSprite(parent, name, Tex(tex), scale, color, orderOffset);
+        if (additive) sr.sharedMaterial = Mat("M_SpriteAdditive");
+        var a = sr.gameObject.AddComponent<FxSpriteAnim>();
+        a.delay = delay; a.fadeIn = fadeIn; a.hold = hold; a.fadeOut = fadeOut;
+        a.startScale = startScale; a.endScale = endScale; a.tint = tint; a.spin = spin; a.scaleEase = ease;
+        return sr;
+    }
+
+    static ParticleSystem Sparkles(Transform parent, int count, float speedMin, float speedMax, float sizeMin, float sizeMax, float life = 0.7f, int order = 3)
+    {
+        return AddParticles(parent, "sparkles", Mat("M_FxSparkle_Additive"), order, ps =>
+        {
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
+            main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var limit = ps.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.18f; limit.limit = 0.4f;
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 1f, 1, 0.2f));
+            Burst(ps, count);
+        });
+    }
+
+    // gem-coloured chips flying out with gravity and spin
+    static ParticleSystem Shards(Transform parent, int count, float speedMin, float speedMax, float sizeMin, float sizeMax)
+    {
+        return AddParticles(parent, "shards", Mat("M_FxShard"), 2, ps =>
+        {
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
+            main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 0.55f;
+            var rol = ps.rotationOverLifetime; rol.enabled = true; rol.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = new ParticleSystem.MinMaxGradient(FadeGradient(0.02f, 0.7f));
+            var shape = ps.shape; shape.radius = 0.15f;
+            Burst(ps, count);
+        });
+    }
+
+    static void SetUntinted(FxPlayer fx, params ParticleSystem[] systems)
+    {
+        var so = new SerializedObject(fx);
+        var p = so.FindProperty("m_untintedParticles");
+        p.arraySize = systems.Length;
+        for (int i = 0; i < systems.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = systems[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static readonly Color White = Color.white;
+
     static GameObject BuildMatchBurst()
     {
         var root = NewFxRoot("VFX_MatchBurst", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 1.3f, new Color(1, 1, 1, 0.55f));
-        AddParticles(root.transform, "sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
-        {
-            var main = ps.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.26f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.gravityModifier = 0.05f;
-            var limit = ps.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.15f; limit.limit = 0.3f;
-            Burst(ps, 7);
-        });
-        SetFx(fx, 1.0f, 0.06f, 0.04f, 0.3f, 0.6f, 1.3f);
+        AddFxSprite(root.transform, "glow", "fx_soft_glow.png", 1.5f, new Color(1, 1, 1, 0.6f), 0, true, 0f, 0.05f, 0.05f, 0.4f, 0.6f, 1.5f);
+        AddFxSprite(root.transform, "flash", "fx_soft_glow.png", 1.0f, new Color(1, 1, 1, 0.95f), 1, true, 0f, 0.03f, 0.02f, 0.16f, 0.7f, 1.4f, tint: false);
+        AddFxSprite(root.transform, "ring", "fx_ring.png", 1.0f, new Color(1, 1, 1, 0.9f), 2, true, 0f, 0.03f, 0f, 0.3f, 0.3f, 1.6f);
+        Sparkles(root.transform, 7, 1.6f, 3.2f, 0.12f, 0.24f, 0.6f);
+        Shards(root.transform, 6, 2.0f, 3.6f, 0.13f, 0.24f);
+        SetFx(fx, 1.2f, 0.05f, 0.05f, 0.35f, 0.6f, 1.3f, tint: 0.85f);
         return SavePrefab(root, "VFX_MatchBurst");
     }
 
     static GameObject BuildSpecialCreated()
     {
         var root = NewFxRoot("VFX_SpecialCreated", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 1.8f, new Color(1, 0.97f, 0.85f, 0.8f));
-        AddSprite(root.transform, "ring", Tex("fx_ring.png"), 1.2f, new Color(1, 1, 1, 0.8f), 1);
-        AddParticles(root.transform, "sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
-        {
-            var main = ps.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.0f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.3f);
-            var shape = ps.shape; shape.radius = 0.35f;
-            Burst(ps, 12);
-        });
-        SetFx(fx, 1.3f, 0.08f, 0.1f, 0.45f, 0.4f, 1.4f, tint: 0.5f);
+        AddFxSprite(root.transform, "glow", "fx_soft_glow.png", 2.0f, new Color(1, 0.97f, 0.85f, 0.75f), 0, true, 0f, 0.08f, 0.15f, 0.5f, 0.5f, 1.4f);
+        AddFxSprite(root.transform, "flash", "fx_soft_glow.png", 1.4f, White, 1, true, 0.1f, 0.04f, 0.04f, 0.2f, 0.6f, 1.5f, tint: false);
+        AddFxSprite(root.transform, "ring A", "fx_ring.png", 1.3f, new Color(1, 1, 1, 0.9f), 2, true, 0f, 0.05f, 0f, 0.35f, 1.6f, 0.5f, ease: DG.Tweening.Ease.InCubic);
+        AddFxSprite(root.transform, "ring B", "fx_ring.png", 1.0f, new Color(1, 1, 1, 0.8f), 2, true, 0.12f, 0.04f, 0f, 0.4f, 0.4f, 2.0f);
+        AddFxSprite(root.transform, "star", "fx_sparkle.png", 1.3f, White, 3, true, 0.08f, 0.06f, 0.1f, 0.3f, 0.3f, 1.2f, tint: false, spin: 90f);
+        var swirl = Sparkles(root.transform, 14, 0.2f, 0.5f, 0.12f, 0.24f, 0.8f);
+        var shape = swirl.shape; shape.radius = 0.75f; shape.radiusThickness = 0f;
+        var vol = swirl.velocityOverLifetime; vol.enabled = true; vol.orbitalZ = new ParticleSystem.MinMaxCurve(4f); vol.radial = new ParticleSystem.MinMaxCurve(-1.0f);
+        SetFx(fx, 1.4f, 0.08f, 0.1f, 0.45f, 0.4f, 1.4f, tint: 0.55f);
         return SavePrefab(root, "VFX_SpecialCreated");
     }
 
     static GameObject BuildBeam(string name, float thickness, bool fromStart, float tint)
     {
         var root = NewFxRoot(name, out var fx);
-        var beam = AddSprite(root.transform, "beam", Tex("fx_beam.png"), 1f, new Color(1, 1, 1, 0.95f));
+        var beam = AddSprite(root.transform, "beam", Tex("fx_beam.png"), 1f, new Color(1, 1, 1, 0.9f));
+        beam.sharedMaterial = Mat("M_SpriteAdditive");
         beam.transform.localScale = new Vector3(1f, thickness * 8f, 1f); // sprite is 1 x 0.125 units
-        AddSprite(root.transform, "core", Tex("fx_beam.png"), 1f, new Color(1, 1, 1, 1f), 1).transform.localScale = new Vector3(1f, thickness * 3f, 1f);
-        AddParticles(root.transform, "sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
+        var core = AddSprite(root.transform, "core", Tex("fx_beam.png"), 1f, White, 1);
+        core.sharedMaterial = Mat("M_SpriteAdditive");
+        core.transform.localScale = new Vector3(1f, thickness * 2.6f, 1f);
+        var sparkles = AddParticles(root.transform, "sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
         {
             var main = ps.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.9f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.22f);
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(1f, 0.15f, 0.01f);
-            Burst(ps, fromStart ? 8 : 26);
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(1f, 0.2f, 0.01f);
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 1f, 1, 0.1f));
+            Burst(ps, fromStart ? 8 : 22);
         });
-        SetFx(fx, 1.0f, 0.06f, 0.12f, 0.35f, 0.8f, 1.1f, stretch: true, fromStart: fromStart, tint: tint);
+        SetFx(fx, 1.0f, 0.05f, 0.14f, 0.35f, 0.8f, 1.15f, stretch: true, fromStart: fromStart, tint: tint);
         return SavePrefab(root, name);
+    }
+
+    static GameObject BuildLineHead()
+    {
+        var root = NewFxRoot("VFX_LineHead", out var fx);
+        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 1.5f, new Color(1, 1, 1, 0.85f)).sharedMaterial = Mat("M_SpriteAdditive");
+        var star = AddSprite(root.transform, "star", Tex("fx_sparkle.png"), 1.1f, White, 1);
+        star.sharedMaterial = Mat("M_SpriteAdditive");
+        var trail = AddParticles(root.transform, "trail", Mat("M_FxSparkle_Additive"), 0, ps =>
+        {
+            var main = ps.main;
+            main.loop = true; main.duration = 2f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.3f);
+            var emission = ps.emission; emission.rateOverDistance = 1.4f;
+            var shape = ps.shape; shape.radius = 0.1f;
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 1f, 1, 0f));
+        });
+        SetFx(fx, 0f, 0.04f, 0f, 0.18f, 0.6f, 1f, tint: 0.6f);
+        var so = new SerializedObject(fx); so.FindProperty("m_emitDuration").floatValue = 0f; so.ApplyModifiedPropertiesWithoutUndo();
+        return SavePrefab(root, "VFX_LineHead");
     }
 
     static GameObject BuildSquareBlast()
     {
         var root = NewFxRoot("VFX_SquareBlast", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 2.2f, new Color(1, 0.98f, 0.9f, 0.75f));
-        AddSprite(root.transform, "ring", Tex("fx_ring.png"), 1.6f, new Color(1, 1, 1, 0.9f), 1);
-        AddParticles(root.transform, "snow powder", Mat("M_FxPuff"), 0, ps =>
+        AddFxSprite(root.transform, "glow", "fx_soft_glow.png", 2.2f, new Color(1, 0.95f, 0.85f, 0.7f), 0, true, 0f, 0.05f, 0.1f, 0.55f, 0.4f, 1.3f);
+        AddFxSprite(root.transform, "flash", "fx_soft_glow.png", 1.8f, White, 1, true, 0f, 0.03f, 0.03f, 0.2f, 0.5f, 1.3f, tint: false);
+        AddFxSprite(root.transform, "shockwave", "fx_ring.png", 1.0f, new Color(1, 1, 1, 0.95f), 2, true, 0f, 0.03f, 0f, 0.38f, 0.3f, 3.0f, ease: DG.Tweening.Ease.OutQuart);
+        AddFxSprite(root.transform, "shockwave 2", "fx_ring.png", 1.0f, new Color(1, 1, 1, 0.6f), 2, true, 0.08f, 0.04f, 0f, 0.4f, 0.3f, 2.2f, ease: DG.Tweening.Ease.OutQuart);
+        var powder = AddParticles(root.transform, "snow powder", Mat("M_FxPuff"), 0, ps =>
         {
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.4f, 0.8f);
-            main.startColor = new Color(1f, 1f, 1f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 2.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            main.startColor = new Color(1f, 1f, 1f, 0.8f);
             var limit = ps.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.25f; limit.limit = 0.2f;
-            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 0.6f, 1, 1.3f));
-            Burst(ps, 14);
-        });
-        AddParticles(root.transform, "sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
-        {
-            var main = ps.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.24f);
-            var limit = ps.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.2f; limit.limit = 0.3f;
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 0.6f, 1, 1.4f));
             Burst(ps, 12);
         });
-        SetFx(fx, 1.5f, 0.06f, 0.08f, 0.5f, 0.35f, 1.35f, tint: 0.12f); // snow powder stays white
+        Sparkles(root.transform, 14, 2.2f, 4.2f, 0.14f, 0.28f, 0.8f);
+        Shards(root.transform, 12, 2.6f, 4.8f, 0.14f, 0.28f);
+        SetFx(fx, 1.6f, 0.05f, 0.08f, 0.5f, 0.35f, 1.35f, tint: 0.85f);
+        SetUntinted(fx, powder);
         return SavePrefab(root, "VFX_SquareBlast");
     }
 
     static GameObject BuildColorBurst()
     {
         var root = NewFxRoot("VFX_ColorBurst", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 2.4f, new Color(1, 0.95f, 0.8f, 0.85f));
-        AddSprite(root.transform, "ring", Tex("fx_ring.png"), 1.8f, new Color(1, 0.9f, 0.6f, 0.9f), 1);
-        AddParticles(root.transform, "rainbow sparkles", Mat("M_FxSparkle_Additive"), 2, ps =>
+        AddFxSprite(root.transform, "glow", "fx_soft_glow.png", 2.6f, new Color(1, 0.92f, 0.75f, 0.8f), 0, true, 0f, 0.08f, 0.15f, 0.6f, 0.4f, 1.4f);
+        AddFxSprite(root.transform, "flash", "fx_soft_glow.png", 2.0f, White, 1, true, 0f, 0.03f, 0.04f, 0.25f, 0.5f, 1.4f, tint: false);
+        AddFxSprite(root.transform, "ring", "fx_ring.png", 1.4f, new Color(1, 0.88f, 0.55f, 0.95f), 2, true, 0f, 0.04f, 0.05f, 0.45f, 0.3f, 2.6f);
+        AddFxSprite(root.transform, "star", "fx_sparkle.png", 2.2f, White, 3, true, 0f, 0.05f, 0.15f, 0.4f, 0.4f, 1.3f, tint: false, spin: 120f);
+        var sparkles = AddParticles(root.transform, "rainbow sparkles", Mat("M_FxSparkle_Additive"), 3, ps =>
         {
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.2f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 3.8f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.3f);
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(new Color(1f, .45f, .5f), 0f), new GradientColorKey(new Color(1f, .85f, .35f), .35f),
@@ -347,9 +437,9 @@ public static class Match3XmasSetup
                       new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             main.startColor = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
             var limit = ps.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.2f; limit.limit = 0.3f;
-            Burst(ps, 24);
+            Burst(ps, 30);
         });
-        SetFx(fx, 1.6f, 0.08f, 0.12f, 0.55f, 0.4f, 1.4f, tint: 0f);
+        SetFx(fx, 1.7f, 0.08f, 0.12f, 0.55f, 0.4f, 1.4f, tint: 0f);
         var so = new SerializedObject(fx); so.FindProperty("m_tintParticles").boolValue = false; so.ApplyModifiedPropertiesWithoutUndo();
         return SavePrefab(root, "VFX_ColorBurst");
     }
@@ -357,8 +447,8 @@ public static class Match3XmasSetup
     static GameObject BuildSeekerProjectile()
     {
         var root = NewFxRoot("VFX_SeekerProjectile", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 1.1f, new Color(0.8f, 0.92f, 1f, 0.6f));
-        AddSprite(root.transform, "snowflake", Tex("fx_snowflake.png"), 0.75f, Color.white, 1);
+        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 1.3f, new Color(0.8f, 0.92f, 1f, 0.8f)).sharedMaterial = Mat("M_SpriteAdditive");
+        AddSprite(root.transform, "snowflake", Tex("fx_snowflake.png"), 0.8f, Color.white, 1);
         AddParticles(root.transform, "trail", Mat("M_FxSparkle_Additive"), -1, ps =>
         {
             var main = ps.main;
@@ -367,10 +457,11 @@ public static class Match3XmasSetup
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.22f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.26f);
             main.startColor = new Color(0.85f, 0.95f, 1f, 1f);
-            var emission = ps.emission; emission.rateOverDistance = 1.6f; emission.rateOverTime = 10f;
+            var emission = ps.emission; emission.rateOverDistance = 1.8f; emission.rateOverTime = 12f;
             var shape = ps.shape; shape.radius = 0.12f;
+            var sol = ps.sizeOverLifetime; sol.enabled = true; sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 1f, 1, 0f));
         });
         SetFx(fx, 0f, 0.1f, 0f, 0.25f, 0.6f, 1f, tint: 0.2f);
         var so = new SerializedObject(fx); so.FindProperty("m_emitDuration").floatValue = 0f; so.ApplyModifiedPropertiesWithoutUndo();
@@ -380,9 +471,11 @@ public static class Match3XmasSetup
     static GameObject BuildComboFlash()
     {
         var root = NewFxRoot("VFX_ComboFlash", out var fx);
-        AddSprite(root.transform, "glow", Tex("fx_soft_glow.png"), 2.5f, new Color(1f, 0.97f, 0.88f, 0.75f));
-        AddSprite(root.transform, "ring", Tex("fx_ring.png"), 2f, new Color(1f, 0.92f, 0.7f, 0.8f), 1);
-        SetFx(fx, 1.2f, 0.08f, 0.1f, 0.5f, 0.5f, 1.5f, tint: 0.3f);
+        AddFxSprite(root.transform, "glow", "fx_soft_glow.png", 2.6f, new Color(1f, 0.95f, 0.85f, 0.8f), 0, true, 0f, 0.06f, 0.12f, 0.55f, 0.5f, 1.5f);
+        AddFxSprite(root.transform, "flash", "fx_soft_glow.png", 2.0f, White, 1, true, 0f, 0.03f, 0.04f, 0.22f, 0.5f, 1.6f, tint: false);
+        AddFxSprite(root.transform, "ring", "fx_ring.png", 1.5f, new Color(1f, 0.92f, 0.7f, 0.9f), 2, true, 0f, 0.04f, 0f, 0.45f, 0.3f, 2.4f, ease: DG.Tweening.Ease.OutQuart);
+        Sparkles(root.transform, 16, 2.2f, 4.5f, 0.14f, 0.3f, 0.9f);
+        SetFx(fx, 1.3f, 0.08f, 0.1f, 0.5f, 0.5f, 1.5f, tint: 0.4f);
         return SavePrefab(root, "VFX_ComboFlash");
     }
 
@@ -560,6 +653,8 @@ public static class Match3XmasSetup
             }
         }
 
+        SetupBackground();
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
     }
@@ -575,6 +670,49 @@ public static class Match3XmasSetup
         foreach (var tmp in root.GetComponentsInChildren<TMP_Text>(true))
             if (tmp.fontSharedMaterial == null || !AssetDatabase.Contains(tmp.fontSharedMaterial))
                 tmp.fontSharedMaterial = OutlineMaterial();
+    }
+
+    // Christmas-night background: dark sky gradient + blurred Christmas lights along the bottom, under the old
+    // snowflake pattern (kept as a soft frost). Only built once; edit or delete the objects freely.
+    static void SetupBackground()
+    {
+        GameObject canvasBg = GameObject.Find("CanvasBG");
+        if (canvasBg == null || canvasBg.transform.Find("BgNightGradient") != null)
+            return;
+
+        Image grad = CreateBgImage(canvasBg.transform, "BgNightGradient", Tex("bg_xmas_night.png"));
+        RectTransform rt = grad.rectTransform;
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+        grad.transform.SetSiblingIndex(0);
+
+        Image lights = CreateBgImage(canvasBg.transform, "BgChristmasLights", Tex("bg_xmas_lights.png"));
+        RectTransform lrt = lights.rectTransform;
+        lrt.anchorMin = new Vector2(0f, 0f); lrt.anchorMax = new Vector2(1f, 0f); lrt.pivot = new Vector2(0.5f, 0f);
+        lrt.anchoredPosition = Vector2.zero; lrt.sizeDelta = new Vector2(0f, 480f);
+        var fit = lights.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; // lights stay round on any screen shape
+        fit.aspectRatio = 4f;
+        lights.transform.SetSiblingIndex(1);
+
+        foreach (string n in new[] { "BgTop", "BgBot" })
+        {
+            Transform t = canvasBg.transform.Find(n);
+            Image img = t != null ? t.GetComponent<Image>() : null;
+            if (img == null) continue;
+            Color c = img.color; c.a *= 0.35f; img.color = c;
+        }
+        if (Camera.main != null)
+            Camera.main.backgroundColor = new Color(0.03f, 0.05f, 0.14f, 1f);
+    }
+
+    static Image CreateBgImage(Transform parent, string name, Sprite sprite)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var img = go.GetComponent<Image>();
+        img.sprite = sprite;
+        img.raycastTarget = false;
+        return img;
     }
 
     static void SetIfNull(SerializedObject so, string prop, Object value)

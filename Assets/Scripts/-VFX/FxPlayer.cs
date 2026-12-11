@@ -20,6 +20,8 @@ public class FxPlayer : MonoBehaviour
     [SerializeField] private bool m_tintSprites = true;
     [Tooltip("How much of the game colour is mixed in (0 = keep the authored colour)")]
     [Range(0f, 1f)] [SerializeField] private float m_tintAmount = 0.75f;
+    [Tooltip("Particle systems that keep their own colour (e.g. white snow powder)")]
+    [SerializeField] private ParticleSystem[] m_untintedParticles;
 
     [Header("--- Sprite animation")]
     [SerializeField] private SpriteRenderer[] m_sprites;
@@ -65,7 +67,7 @@ public class FxPlayer : MonoBehaviour
 
         foreach (var ps in m_particles)
         {
-            if (m_tintParticles)
+            if (m_tintParticles && System.Array.IndexOf(m_untintedParticles ?? new ParticleSystem[0], ps) < 0)
             {
                 var main = ps.main;
                 Color baseColor = main.startColor.color;
@@ -91,30 +93,43 @@ public class FxPlayer : MonoBehaviour
         for (int i = 0; i < m_sprites.Length; i++)
         {
             SpriteRenderer sr = m_sprites[i];
-            Color target = m_tintSprites ? Color.Lerp(m_spriteBaseColor[i], tint * new Color(1, 1, 1, m_spriteBaseColor[i].a), m_tintAmount) : m_spriteBaseColor[i];
+            FxSpriteAnim anim = sr.GetComponent<FxSpriteAnim>();
+            bool tintThis = anim != null ? anim.tint : m_tintSprites;
+            Color target = tintThis ? Color.Lerp(m_spriteBaseColor[i], tint * new Color(1, 1, 1, m_spriteBaseColor[i].a), m_tintAmount) : m_spriteBaseColor[i];
             sr.color = WithAlpha(target, 0f);
             Vector3 baseScale = m_spriteBaseScale[i];
             Transform t = sr.transform;
 
+            float delay = anim != null ? anim.delay : 0f;
+            float fadeIn = anim != null ? anim.fadeIn : m_fadeIn;
+            float hold = anim != null ? anim.hold : m_hold;
+            float fadeOut = anim != null ? anim.fadeOut : m_fadeOut;
+            float startScale = anim != null ? anim.startScale : m_startScale;
+            float endScale = anim != null ? anim.endScale : m_endScale;
+            Ease scaleEase = anim != null ? anim.scaleEase : m_scaleEase;
+            float total = fadeIn + hold + fadeOut;
+
             if (m_stretchAlongX && length > 0f)
             {
-                t.localScale = new Vector3(0f, baseScale.y * m_startScale, baseScale.z);
-                m_sequence.Insert(0f, t.DOScaleX(localLength, m_stretchDuration).SetEase(Ease.OutCubic));
-                m_sequence.Insert(0f, t.DOScaleY(baseScale.y * m_endScale, m_fadeIn + m_hold + m_fadeOut).SetEase(Ease.OutSine));
+                t.localScale = new Vector3(0f, baseScale.y * startScale, baseScale.z);
+                m_sequence.Insert(delay, t.DOScaleX(localLength, m_stretchDuration).SetEase(Ease.OutCubic));
+                m_sequence.Insert(delay, t.DOScaleY(baseScale.y * endScale, total).SetEase(Ease.OutSine));
                 if (m_stretchFromStart)
                 {
                     t.localPosition = new Vector3(0f, t.localPosition.y, t.localPosition.z);
-                    m_sequence.Insert(0f, t.DOLocalMoveX(localLength * 0.5f, m_stretchDuration).SetEase(Ease.OutCubic));
+                    m_sequence.Insert(delay, t.DOLocalMoveX(localLength * 0.5f, m_stretchDuration).SetEase(Ease.OutCubic));
                 }
             }
             else
             {
-                t.localScale = baseScale * m_startScale;
-                m_sequence.Insert(0f, t.DOScale(baseScale * m_endScale, m_fadeIn + m_hold + m_fadeOut).SetEase(m_scaleEase));
+                t.localScale = baseScale * startScale;
+                m_sequence.Insert(delay, t.DOScale(baseScale * endScale, total).SetEase(scaleEase));
             }
-            m_sequence.Insert(0f, sr.DOFade(target.a, m_fadeIn).SetEase(Ease.OutSine));
+            if (anim != null && Mathf.Abs(anim.spin) > 0.01f)
+                m_sequence.Insert(delay, t.DOLocalRotate(new Vector3(0, 0, anim.spin), total, RotateMode.LocalAxisAdd).SetEase(Ease.OutSine));
+            m_sequence.Insert(delay, sr.DOFade(target.a, fadeIn).SetEase(Ease.OutSine));
             if (m_lifetime > 0f)
-                m_sequence.Insert(m_fadeIn + m_hold, sr.DOFade(0f, m_fadeOut).SetEase(Ease.InQuad));
+                m_sequence.Insert(delay + fadeIn + hold, sr.DOFade(0f, fadeOut).SetEase(Ease.InQuad));
         }
 
         if (m_lifetime > 0f)

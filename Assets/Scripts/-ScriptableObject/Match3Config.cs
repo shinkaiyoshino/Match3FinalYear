@@ -20,6 +20,8 @@ public class Match3Config : ScriptableObject
     public float maxCascadeMultiplier = 3f;
 
     [Header("--- Special gems")]
+    [Tooltip("Swapping a special gem with any gem fires it right away (no match needed). Untick for strict Candy Crush rules.")]
+    public bool swapFiresSpecials = true;
     [Tooltip("A horizontal match-4 makes a gem that clears a COLUMN (Candy Crush style). Untick to clear along the match instead.")]
     public bool lineBombPerpendicularToMatch = true;
     [Tooltip("1 = 3x3 square, 2 = 5x5")]

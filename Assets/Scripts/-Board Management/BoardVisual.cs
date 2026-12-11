@@ -32,6 +32,9 @@ public class BoardVisual : MonoBehaviour
     private Transform m_cellContainer;
     private Transform m_fxContainer;
     private readonly List<GemView> m_hinted = new List<GemView>();
+    private readonly List<SpriteRenderer> m_boardPanels = new List<SpriteRenderer>();
+    private Tween m_shakeTween;
+    private Vector3 m_cameraRestPos;
 
     private int Width => m_generatedBoard.GetWidth();
     private int Height => m_generatedBoard.GetHeight();
@@ -71,6 +74,7 @@ public class BoardVisual : MonoBehaviour
         float total = m_config.boardBuildDuration;
         float diagonalSteps = Mathf.Max(1, width + height - 2);
         Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        BuildBoardPanel(seq);
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
@@ -86,6 +90,8 @@ public class BoardVisual : MonoBehaviour
                 if (cellData.IsBlocked && cellData.cellTypeInfo.sprite != null)
                     bg.sprite = cellData.cellTypeInfo.sprite;
                 m_backgrounds[x, y] = bg;
+                if (m_vfx.styleBoard)
+                    bg.color = cellData.IsBlocked ? m_vfx.blockedCellColor : ((x + y) % 2 == 0 ? m_vfx.cellColorA : m_vfx.cellColorB);
                 Color bgColor = bg.color;
                 bg.color = new Color(bgColor.r, bgColor.g, bgColor.b, 0f);
                 bg.transform.localScale = Vector3.one * 0.6f;
@@ -105,6 +111,36 @@ public class BoardVisual : MonoBehaviour
         for (int i = 0; i < 5; i++)
             seq.InsertCallback(total * 0.35f + i * total * 0.15f, () => Match3AudioConfig.Play(m_audio.gemPopIn));
         yield return seq.WaitForCompletion();
+    }
+
+    // Rounded dark panel + frosty rim under the cells, so gems and effects read clearly over the sky
+    void BuildBoardPanel(Sequence seq)
+    {
+        m_boardPanels.Clear();
+        if (!m_vfx.styleBoard || m_vfx.boardPanel == null)
+            return;
+        Vector3 center = new Vector3(Width * CellSize * 0.5f, Height * CellSize * 0.5f, 0f);
+        float pad = m_vfx.boardPanelPadding;
+        AddPanel("BoardRim", center, new Vector2(Width + pad * 2f + m_vfx.boardRimWidth * 2f, Height + pad * 2f + m_vfx.boardRimWidth * 2f), m_vfx.boardRimColor, -30, seq);
+        AddPanel("BoardPanel", center, new Vector2(Width + pad * 2f, Height + pad * 2f), m_vfx.boardPanelColor, -20, seq);
+    }
+
+    void AddPanel(string panelName, Vector3 center, Vector2 sizeInCells, Color color, int order, Sequence seq)
+    {
+        var go = new GameObject(panelName);
+        go.transform.SetParent(m_cellContainer, false);
+        go.transform.position = center;
+        go.transform.localScale = Vector3.one * CellSize;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = m_vfx.boardPanel;
+        sr.drawMode = SpriteDrawMode.Sliced;
+        sr.size = sizeInCells;
+        sr.sortingOrder = order;
+        sr.color = new Color(color.r, color.g, color.b, 0f);
+        go.transform.localScale = Vector3.one * CellSize * 0.97f;
+        seq.Insert(0f, sr.DOFade(color.a, 0.45f).SetEase(Ease.OutSine));
+        seq.Insert(0f, go.transform.DOScale(CellSize, 0.55f).SetEase(Ease.OutCubic));
+        m_boardPanels.Add(sr);
     }
 
     Transform CreateContainer(string containerName)
@@ -152,7 +188,14 @@ public class BoardVisual : MonoBehaviour
                 }
             }
         }
+        foreach (var panel in m_boardPanels)
+        {
+            if (panel == null) continue;
+            panel.DOKill();
+            seq.Insert(0.35f, panel.DOFade(0f, 0.35f).SetEase(Ease.InQuad));
+        }
         yield return seq.WaitForCompletion();
+        m_boardPanels.Clear();
         Destroy(m_gemContainer.gameObject);
         Destroy(m_cellContainer.gameObject);
         Destroy(m_fxContainer.gameObject, 2.5f);
@@ -273,7 +316,7 @@ public class BoardVisual : MonoBehaviour
                     if (v != null)
                     {
                         float delay = i * m_matchClearStagger;
-                        v.PlayClear(m_config.clearDuration, delay, m_fxContainer);
+                        v.PlayClear(m_config.clearDuration, delay, m_fxContainer, m_vfx.clearFlash);
                         SpawnFxDelayed(m_vfx.matchBurst, CellCenter(c), tint, delay + m_config.clearDuration * 0.3f);
                         wait = Mathf.Max(wait, delay + m_config.clearDuration);
                     }
@@ -300,7 +343,7 @@ public class BoardVisual : MonoBehaviour
             if (v == null)
                 continue;
             Color tint = m_vfx.GetGemColor(v.Gem);
-            v.PlayClear(m_config.clearDuration, pair.Value, m_fxContainer);
+            v.PlayClear(m_config.clearDuration, pair.Value, m_fxContainer, m_vfx.clearFlash);
             if (burst)
                 SpawnFxDelayed(m_vfx.matchBurst, CellCenter(c), tint, pair.Value + m_config.clearDuration * 0.3f);
             m_views[c.x, c.y] = null;
@@ -330,6 +373,24 @@ public class BoardVisual : MonoBehaviour
         Match3AudioConfig.Play(m_audio.specialCreate, soundPitch);
         SpawnFx(m_vfx.specialCreated, CellCenter(cell), m_vfx.GetGemColor(v.Gem), 1f, 0f);
         return v.MorphToSpecial(special, m_vfx);
+    }
+
+    // Specials about to fire swell and brighten (anticipation), all at once
+    public IEnumerator IEChargeSpecials(List<CellData> cells)
+    {
+        float d = m_vfx.specialChargeDuration;
+        if (d <= 0f)
+            yield break;
+        bool any = false;
+        foreach (var c in cells)
+        {
+            GemView v = View(c);
+            if (v == null) continue;
+            v.PlayCharge(d);
+            any = true;
+        }
+        if (any)
+            yield return new WaitForSeconds(d);
     }
 
     // Two specials swapped together: the dragged one glides onto the other with a soft flash
@@ -363,16 +424,19 @@ public class BoardVisual : MonoBehaviour
             case BlastKind.Square:
                 Match3AudioConfig.Play(m_audio.squareBlast);
                 SpawnFx(m_vfx.squareBlast, origin, tint, 1f + act.radius, 0f);
+                Shake(1f);
                 break;
             case BlastKind.BigSquare:
                 Match3AudioConfig.Play(m_audio.combo);
                 SpawnFx(m_vfx.comboFlash, origin, tint, 2f, 0f);
                 SpawnFx(m_vfx.squareBlast, origin, tint, 1f + act.radius, 0f);
+                Shake(1.8f);
                 break;
             case BlastKind.Cross:
                 Match3AudioConfig.Play(m_audio.combo);
                 SpawnFx(m_vfx.comboFlash, origin, tint, 1.4f, 0f);
                 SpawnLineBeams(act.x, act.y, true, true, tint, 1.2f);
+                Shake(1.2f);
                 break;
             case BlastKind.BigCross:
                 Match3AudioConfig.Play(m_audio.combo);
@@ -382,6 +446,7 @@ public class BoardVisual : MonoBehaviour
                     if (act.y + d >= 0 && act.y + d < Height) SpawnLineBeams(act.x, act.y + d, true, false, tint, 1f);
                     if (act.x + d >= 0 && act.x + d < Width) SpawnLineBeams(act.x + d, act.y, false, true, tint, 1f);
                 }
+                Shake(1.6f);
                 break;
             case BlastKind.Color:
             case BlastKind.ClearAll:
@@ -389,6 +454,7 @@ public class BoardVisual : MonoBehaviour
                 SpawnFx(m_vfx.colorBurst, origin, Color.white, act.kind == BlastKind.ClearAll ? 2.5f : 1.3f, 0f);
                 if (act.kind == BlastKind.ClearAll)
                     SpawnFx(m_vfx.comboFlash, origin, Color.white, 3f, 0f);
+                Shake(act.kind == BlastKind.ClearAll ? 2.2f : 0.8f);
                 if (colorTargets != null && act.kind == BlastKind.Color)
                 {
                     int i = 0;
@@ -419,14 +485,51 @@ public class BoardVisual : MonoBehaviour
         Vector3 origin = CellCenter(x, y);
         if (horizontal)
         {
-            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 0f, (Width - x - 0.5f) * CellSize);
-            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 180f, (x + 0.5f) * CellSize);
+            SpawnLineBeam(origin, 0f, (Width - x - 0.5f) * CellSize, tint, scale);
+            SpawnLineBeam(origin, 180f, (x + 0.5f) * CellSize, tint, scale);
         }
         if (vertical)
         {
-            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 90f, (Height - y - 0.5f) * CellSize);
-            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 270f, (y + 0.5f) * CellSize);
+            SpawnLineBeam(origin, 90f, (Height - y - 0.5f) * CellSize, tint, scale);
+            SpawnLineBeam(origin, 270f, (y + 0.5f) * CellSize, tint, scale);
         }
+    }
+
+    // One direction: the beam opens behind a glowing comet that reaches each cell as it clears
+    void SpawnLineBeam(Vector3 origin, float angle, float length, Color tint, float scale)
+    {
+        if (length <= 0.01f)
+            return;
+        SpawnFx(m_vfx.lineBeam, origin, tint, scale, angle, length);
+        if (m_vfx.lineHead == null)
+            return;
+        GameObject head = Instantiate(m_vfx.lineHead, origin + Vector3.back * 2f, Quaternion.Euler(0, 0, angle), m_fxContainer);
+        head.transform.localScale = Vector3.one * CellSize * scale;
+        FxPlayer fx = head.GetComponent<FxPlayer>();
+        if (fx != null)
+            fx.Play(tint);
+        Vector3 dir = Quaternion.Euler(0, 0, angle) * Vector3.right;
+        float travel = Mathf.Max(0.08f, length / CellSize * m_config.blastStaggerPerCell);
+        head.transform.DOMove(origin + Vector3.back * 2f + dir * (length + CellSize * 0.3f), travel).SetEase(Ease.Linear).SetLink(head)
+            .OnComplete(() => { if (fx != null) fx.Release(0.18f); else Destroy(head); });
+    }
+
+    // Gentle camera nudge (strength x Match3VfxConfig.cameraShake cells); always settles back on the framing
+    void Shake(float multiplier)
+    {
+        float strength = m_vfx.cameraShake * multiplier * CellSize;
+        Camera cam = Camera.main;
+        if (strength <= 0f || cam == null)
+            return;
+        if (m_shakeTween != null && m_shakeTween.IsActive())
+            m_shakeTween.Kill();
+        else
+            m_cameraRestPos = cam.transform.position;
+        cam.transform.position = m_cameraRestPos;
+        m_shakeTween = cam.transform.DOShakePosition(0.28f, new Vector3(strength, strength, 0f), 14, 90f, false, true)
+            .SetLink(gameObject)
+            .OnComplete(() => cam.transform.position = m_cameraRestPos)
+            .OnKill(() => { if (cam != null) cam.transform.position = m_cameraRestPos; });
     }
 
     // The seeker's snowflake flies in a soft arc to its target

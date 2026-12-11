@@ -273,6 +273,8 @@ public class BoardGenerator : MonoBehaviour
             return true;
         if (cell1.HasSpecial && cell2.HasSpecial)
             return true;
+        if (m_config != null && m_config.swapFiresSpecials && (cell1.HasSpecial || cell2.HasSpecial))
+            return true;
 
         CellData.SwapContent(cell1, cell2);
         bool result = IsThereMatchAt(cell1.x, cell1.y) || IsThereMatchAt(cell2.x, cell2.y);
