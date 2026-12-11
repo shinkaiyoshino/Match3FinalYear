@@ -59,9 +59,10 @@ Layout follows a mobile match-3 home screen (no stars counter, no story button):
   gingerbread home, gift shop, holly trophy, star medal, candy canes, padlock, music note, jingle bell, snowflake
   phone) + buttons, pills, panels, rows, bottom bar, tab tile, toggles, close / plus, ribbon, medals, avatar ring,
   snow cap, heart packs. PNGs in `Assets/Textures/UI/{Icons,Frames,Shop}` (frames are 9-sliced).
-  The Figma Starter plan allows 20 MCP read calls per month: 17 pieces were exported from Figma, the other 19 were
-  rendered from the same Figma specs by `Tools/render_ui_kit_fallback.py` (replace them with Figma exports any
-  time: same names, the Figma frames already have PNG export settings).
+  All 36 pieces are PNG exports of the Figma frames (every frame has PNG export settings, scale 1). The Figma
+  Starter plan allows 20 MCP read calls per month, so they were exported over two accounts with access to the file.
+  To change a piece: edit it in Figma and export the frame over the PNG with the same name (the `.meta` keeps the
+  sprite links and 9-slice borders). `Tools/render_ui_kit_fallback.py` still draws local stand-ins from the same specs.
 - **Font**: Lilita One (`Assets/Fonts`, SIL Open Font License, `LilitaOne-OFL.txt`) as a TMP font asset with an
   outline + soft shadow material (`LilitaOne SDF - Outline.mat`) on every UI text and the floating score.
   Text on the cream panels is deep red instead of white.
@@ -194,8 +195,6 @@ the shop, settings popup + music / vibration switches (state saved and restored)
 (tested with 30,000 -> 5th, then cleared), gameplay HUD, win popup, back to home lands on the Home tab, 0 errors.
 
 ## 5. Open points
-- 19 UI-kit PNGs are local renders of the Figma designs (Figma MCP monthly limit); export the "UI Kit" frames from
-  Figma to replace them if you want pixel-exact Figma output.
 - Level 2 target (10,000) is easy with specials: consider raising it.
 - `Match3Game_Report_Source.html` (course report) does not describe the new features yet.
 - Gems falling into a column pass visually over blocked cells (same as the original behaviour).
