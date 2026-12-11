@@ -41,6 +41,9 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
   fade), falling with a soft landing squash, refill, shuffle, score count-up, music fades.
   Checked at runtime: the menu fades 0 -> 1 over ~0.34 s with sine easing.
 - Light background snowfall ("Snowfall (background)" in the scene, ~4.5 flakes/s, drifting, behind the board).
+- Snow on the main menu ("Snowfall (menu)", drawn on the UIFront sorting layer above the menu canvas, bigger and
+  brighter flakes). `GameUI.m_menuSnow` fades it in with the menu (pre-warmed, ~0.65 s) and out when Play is
+  pressed, then stops and clears it, so it never covers the board.
 - Floating score text, special-created glow, line beams (stop at the board edge), snow-powder square blast,
   colour rays, seeker flight with trail, combo flash.
 
@@ -58,6 +61,8 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 - Sound / music mute is saved in PlayerPrefs (old TODO in `SoundManager`).
 - Retry stops a move or win/lose sequence still running, so no stale popup can appear.
 - DOTween capacity raised at start (big combos run hundreds of tweens).
+- FX materials: the project uses Linear colour space, where the legacy particle shaders' default 0.5 grey tint
+  renders ~43% dark; `_TintColor` is 0.7354 grey instead (the setup tool picks it from the colour space).
 
 ---
 
@@ -83,7 +88,7 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 - `Assets/FX/Prefabs/Match3/*`: VFX prefabs; fade / scale / tint timings on the `FxPlayer` of each root.
 - `Assets/Prefabs/GemPrefab.prefab`: `GemView` + `overlay` / `frame` children.
 - Scene: "Snowfall (background)" (normal ParticleSystem; authored for camera size 5, scaled to the camera),
-  "UI-target-reached-banner" under Match3UI, config links on "--- GameMaster".
+  "Snowfall (menu)" (linked to GameUI), "UI-target-reached-banner" under Match3UI, config links on "--- GameMaster".
 
 **Tools > Match3 > Setup Xmas Polish** creates any of the above that is missing and only fills empty fields,
 so it never overwrites edits. Delete an asset / object to have it rebuilt.
@@ -122,5 +127,4 @@ a frame-by-frame recording check (Unity Recorder + the skill's `frame-jumps.mjs`
 ## 5. Open points
 - Level 2 target (10,000) is easy with specials: consider raising it.
 - `Match3Game_Report_Source.html` (course report) does not describe the new features yet.
-- Snow is hidden on the main menu (the menu panel is opaque); a second snow layer could sit above it.
 - Gems falling into a column pass visually over blocked cells (same as the original behaviour).

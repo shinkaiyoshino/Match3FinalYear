@@ -116,8 +116,13 @@ public static class Match3XmasSetup
             return;
         Shader shader = Shader.Find(shaderName) ?? Shader.Find("Sprites/Default");
         var mat = new Material(shader) { mainTexture = tex };
+        // Legacy particle shaders double the tint. 0.5 grey is neutral in Gamma space; in Linear space the colour is
+        // converted first, so use the grey that becomes 0.5 after conversion (else every effect renders ~43% dark).
         if (mat.HasProperty("_TintColor"))
-            mat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+        {
+            float grey = PlayerSettings.colorSpace == ColorSpace.Linear ? 0.7354f : 0.5f;
+            mat.SetColor("_TintColor", new Color(grey, grey, grey, 0.5f));
+        }
         AssetDatabase.CreateAsset(mat, path);
     }
 
@@ -538,8 +543,22 @@ public static class Match3XmasSetup
             if (banner != null) FixTextMaterial(banner.gameObject);
         }
 
-        if (Object.FindFirstObjectByType<SnowfallEffect>(FindObjectsInactive.Include) == null)
-            CreateSnowfall();
+        if (GameObject.Find("Snowfall (background)") == null)
+            CreateSnowfall("Snowfall (background)", "Default", -50, 4.5f, true, 1f);  // behind the board cells (-10) so gems stay easy to read
+
+        if (ui != null)
+        {
+            var so = new SerializedObject(ui);
+            var menuSnowProp = so.FindProperty("m_menuSnow");
+            if (menuSnowProp != null && menuSnowProp.objectReferenceValue == null)
+            {
+                GameObject existing = GameObject.Find("Snowfall (menu)");
+                SnowfallEffect menuSnow = existing != null ? existing.GetComponent<SnowfallEffect>()
+                    : CreateSnowfall("Snowfall (menu)", "UIFront", 50, 6f, false, 2f);           // drawn over the main menu canvas
+                menuSnowProp.objectReferenceValue = menuSnow;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -591,27 +610,29 @@ public static class Match3XmasSetup
         return go.transform;
     }
 
-    static void CreateSnowfall()
+    static SnowfallEffect CreateSnowfall(string name, string sortingLayer, int sortingOrder, float rate, bool visibleOnStart, float sizeScale)
     {
-        var go = new GameObject("Snowfall (background)");
+        var go = new GameObject(name);
         var ps = go.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
         main.loop = true;
         main.prewarm = true;
-        main.playOnAwake = true;
+        main.playOnAwake = visibleOnStart;
         main.duration = 10f;
         main.simulationSpace = ParticleSystemSimulationSpace.Local;
         main.scalingMode = ParticleSystemScalingMode.Hierarchy;
         main.startLifetime = new ParticleSystem.MinMaxCurve(16f, 20f);
         main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.17f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.06f * sizeScale, 0.17f * sizeScale);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.45f), new Color(1f, 1f, 1f, 0.85f));
+        main.startColor = sizeScale > 1f
+            ? new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.7f), new Color(1f, 1f, 1f, 1f))      // menu: brighter on the light panel
+            : new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.45f), new Color(1f, 1f, 1f, 0.85f));
         main.maxParticles = 160;
 
         var emission = ps.emission;
-        emission.rateOverTime = 4.5f; // lite snowfall
+        emission.rateOverTime = rate; // lite snowfall
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
@@ -652,14 +673,17 @@ public static class Match3XmasSetup
 
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = Mat("M_Snowfall");
-        renderer.sortingLayerName = "Default";
-        renderer.sortingOrder = -50; // behind the board cells (-10) so gems stay easy to read
+        renderer.sortingLayerName = sortingLayer;
+        renderer.sortingOrder = sortingOrder;
         renderer.maxParticleSize = 0.05f;
 
         var snow = go.AddComponent<SnowfallEffect>();
         var so = new SerializedObject(snow);
         so.FindProperty("m_camera").objectReferenceValue = Camera.main;
+        so.FindProperty("m_visibleOnStart").boolValue = visibleOnStart;
         so.ApplyModifiedPropertiesWithoutUndo();
-        ps.Play();
+        if (visibleOnStart)
+            ps.Play();
+        return snow;
     }
 }

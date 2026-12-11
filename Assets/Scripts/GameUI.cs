@@ -19,6 +19,8 @@ public class GameUI : MonoBehaviour
     [SerializeField] private Button m_backToMenuButton;
     [Tooltip("Optional banner shown when the target score is reached (created by Tools > Match3 > Setup Xmas Polish)")]
     [SerializeField] private Transform m_targetReachedBanner;
+    [Tooltip("Snow drawn over the main menu; fades in and out with the menu (created by Tools > Match3 > Setup Xmas Polish)")]
+    [SerializeField] private SnowfallEffect m_menuSnow;
 
     [Header("--- Text formats")]
     [SerializeField] private string m_scoreFormat = "Current Score: {0:N0}";
@@ -53,6 +55,7 @@ public class GameUI : MonoBehaviour
         // Menu fades in at start; back button waits hidden
         HideGroupImmediate(m_mainMenuRoot.transform);
         ShowGroup(m_mainMenuRoot.transform, m_menuFadeDuration, 0.97f);
+        SetMenuSnow(true, m_menuFadeDuration * 2f);
         HideGroupImmediate(m_backToMenuButton.transform);
         HideGroupImmediate(m_winPopup);
         HideGroupImmediate(m_losePopup);
@@ -64,6 +67,7 @@ public class GameUI : MonoBehaviour
         {
             PlayPanelSound();
             HideGroup(m_mainMenuRoot.transform, m_menuFadeDuration, 1.04f);
+            SetMenuSnow(false, m_menuFadeDuration);
             ShowGroup(m_backToMenuButton.transform, m_menuFadeDuration, 0.9f, m_menuFadeDuration * 0.5f);
             onPlay();
         });
@@ -74,6 +78,7 @@ public class GameUI : MonoBehaviour
             PlayPanelSound();
             HideGroup(m_backToMenuButton.transform, m_popupHideDuration, 0.9f);
             ShowGroup(m_mainMenuRoot.transform, m_menuFadeDuration, 0.97f);
+            SetMenuSnow(true, m_menuFadeDuration * 1.5f);
             onBack();
         });
 
@@ -231,6 +236,12 @@ public class GameUI : MonoBehaviour
         t.DOKill(true);
         t.localScale = Vector3.one;
         t.DOPunchScale(Vector3.one * amount, 0.3f, 4, 0.6f).SetEase(Ease.OutSine).SetLink(t.gameObject);
+    }
+
+    void SetMenuSnow(bool visible, float duration)
+    {
+        if (m_menuSnow != null)
+            m_menuSnow.SetVisible(visible, duration);
     }
 
     void PlayClickSound()
