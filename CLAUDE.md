@@ -48,6 +48,9 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
 - **Christmas-night background**: `BgNightGradient` (deep night sky -> indigo -> warm glow) and
   `BgChristmasLights` (blurred Christmas lights along the bottom, aspect-locked so they stay round) under
   CanvasBG; the original snowflake pattern (BgTop / BgBot) is kept as a soft frost at 35% opacity.
+  The home screen uses the same look, drawn by the menu panel itself (MainMenuRoot's Image = the night
+  gradient, plus "MenuFrost" and "MenuChristmasLights" children), so it stays opaque over the board and fades
+  in / out with the menu.
 - **Readable board**: cell tiles tinted deep winter navy in a soft checkerboard, a dark rounded panel with a
   frosty rim under the board (`board_panel.png`, 9-sliced), blocked cells as see-through holes. Gems and
   effects now stand out (they were light-on-white before). All colours in `Match3VfxConfig` > Board look.

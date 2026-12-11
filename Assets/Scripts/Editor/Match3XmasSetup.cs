@@ -655,7 +655,10 @@ public static class Match3XmasSetup
 
         SetupBackground();
         if (ui != null)
+        {
+            SetupMenuBackground(ui);
             SetupMenuLogo(ui);
+        }
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -705,6 +708,46 @@ public static class Match3XmasSetup
         }
         if (Camera.main != null)
             Camera.main.backgroundColor = new Color(0.03f, 0.05f, 0.14f, 1f);
+    }
+
+    // Home screen gets the same Christmas-night look as gameplay. It is drawn by the menu panel itself (not the
+    // background canvas), so it stays opaque over the board and fades in / out with the menu.
+    static void SetupMenuBackground(GameUI ui)
+    {
+        var so = new SerializedObject(ui);
+        var menuRoot = so.FindProperty("m_mainMenuRoot").objectReferenceValue as GameObject;
+        if (menuRoot == null || menuRoot.transform.Find("MenuChristmasLights") != null)
+            return;
+
+        var panel = menuRoot.GetComponent<Image>();
+        if (panel != null)
+        {
+            panel.sprite = Tex("bg_xmas_night.png");
+            panel.type = Image.Type.Simple;
+            panel.preserveAspect = false;
+            panel.color = Color.white;
+        }
+
+        // soft snowflake frost, same art as the gameplay background, covering the screen without stretching
+        Sprite frostSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Textures/snowBackground.png");
+        if (frostSprite != null)
+        {
+            Image frost = CreateBgImage(menuRoot.transform, "MenuFrost", frostSprite);
+            frost.color = new Color(1f, 1f, 1f, 0.3f);
+            var fit = frost.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = frostSprite.rect.width / frostSprite.rect.height;
+            frost.transform.SetSiblingIndex(0);
+        }
+
+        Image lights = CreateBgImage(menuRoot.transform, "MenuChristmasLights", Tex("bg_xmas_lights.png"));
+        RectTransform lrt = lights.rectTransform;
+        lrt.anchorMin = new Vector2(0f, 0f); lrt.anchorMax = new Vector2(1f, 0f); lrt.pivot = new Vector2(0.5f, 0f);
+        lrt.anchoredPosition = Vector2.zero; lrt.sizeDelta = new Vector2(0f, 480f);
+        var lfit = lights.gameObject.AddComponent<AspectRatioFitter>();
+        lfit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+        lfit.aspectRatio = 4f;
+        lights.transform.SetSiblingIndex(frostSprite != null ? 1 : 0);
     }
 
     // Menu logo (designed in Figma: "MerryXmatch-3 Logo", exported to Assets/Textures/Logo). Replaces the title text,
