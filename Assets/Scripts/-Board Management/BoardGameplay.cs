@@ -811,11 +811,13 @@ public class BoardGameplay : MonoBehaviour
                 }
                 write++;
             }
+            // new gems start just above the column's top open cell (on shaped boards they don't cross blocked rows above it)
+            int spawnBase = slots.Count > 0 ? slots[slots.Count - 1].y + 1 : h;
             for (int k = write; k < slots.Count; k++)
             {
                 slots[k].currentContainedGem = m_board.GetRandomGem();
                 slots[k].specialType = GemSpecialType.None;
-                spawns.Add((slots[k], h + (k - write)));
+                spawns.Add((slots[k], spawnBase + (k - write)));
             }
         }
         if (falls.Count == 0 && spawns.Count == 0)

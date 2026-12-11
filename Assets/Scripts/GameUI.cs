@@ -158,6 +158,19 @@ public class GameUI : MonoBehaviour
         DOVirtual.DelayedCall(1.6f, () => HideGroup(banner, 0.35f, 1.06f), false).SetLink(gameObject);
     }
 
+    // Label of the win popup's button: "Next" when another level follows, null = the label it was built with ("Retry")
+    private string m_winButtonDefaultText;
+    public void SetWinButtonText(string text)
+    {
+        UnityEngine.UI.Button button = m_winPopup != null ? m_winPopup.GetComponentInChildren<UnityEngine.UI.Button>(true) : null;
+        TMP_Text label = button != null ? button.GetComponentInChildren<TMP_Text>(true) : null;
+        if (label == null)
+            return;
+        if (m_winButtonDefaultText == null)
+            m_winButtonDefaultText = label.text;
+        label.text = string.IsNullOrEmpty(text) ? m_winButtonDefaultText : text;
+    }
+
     public void OnWinPopup()
     {
         PlayerProgress.Vibrate();

@@ -4,290 +4,404 @@ using TMPro;
 using UnityEngine;
 
 /*
- * Editor Controllers: 
- *   Number Keys 1-5 = Set Gem Type
- *   Number 1 (numpad) = swaping cell type
- *   Right Click = Change Cell types
- *   -- Self note: Might put these instruction on gamescene for Game Designer in future if necessary
- * */
-
+ * Level editor (scene Match3Gem_LevelEditor, used in Play Mode). Edits the level asset directly.
+ * Hover a cell and:
+ *   1-5          paint that gem (the level's gem list, in order)
+ *   6 or 0       paint "random" (a random gem is picked each time the level starts)
+ *   H / V        horizontal / vertical line bomb      B  square bomb (gift)
+ *   C            colour bomb                          S  seeker (snowflake)
+ *   N            remove the special
+ *   Right click  paint the current cell type (Normal / Blocked)
+ *   Tab          next cell type (Keypad 1 also works)
+ * Whole level:
+ *   G            fill every open cell with random gems that make no match (a fixed layout)
+ *   F            set every open cell to "random" (a new layout each play)
+ *   X            remove every special
+ *   L            reload the asset (after changing width / height / gem list in the Inspector)
+ *   [ / ]        previous / next level of the list
+ * Changes are saved to the asset when you switch level and when Play Mode stops.
+ */
 public class LevelEditorTool : MonoBehaviour
 {
+    [Tooltip("Level being edited (the first of the list below if this is empty)")]
     [SerializeField] private LevelScriptableObj m_levelSO;
+    [Tooltip("Optional: levels you can flip through with [ and ] (e.g. the same list as GameMaster)")]
+    [SerializeField] private List<LevelScriptableObj> m_levels = new List<LevelScriptableObj>();
     [SerializeField] private Transform m_gemPrefab;
     [SerializeField] private Transform m_gridBackgroundPrefab;
     [SerializeField] private Transform m_cameraTransform;
     [SerializeField] private Transform m_gridContainer;
     [SerializeField] private TextMeshProUGUI m_levelText;
     [SerializeField] private TextMeshProUGUI m_currentCellType;
+    [Tooltip("Optional text for the controls list (left empty: the controls are added under the brush text)")]
+    [SerializeField] private TextMeshProUGUI m_helpText;
+    [Tooltip("Special-gem art; left empty, the project's Match3VfxConfig is used")]
+    [SerializeField] private Match3VfxConfig m_vfxConfig;
+    [SerializeField] private float m_cellSize = 5f;
 
     private CustomGrid2D<EditorVisualCell> m_grid2D;
+    private Dictionary<Vector2Int, CellData> m_cellLookup = new Dictionary<Vector2Int, CellData>();
     private int m_typeCount = 0;
     private CellScriptableObj m_selectedCellType;
+    private int m_levelIndex;
+
+    const string ControlsText =
+        "1-5 gem   6/0 random   H/V line   B bomb   C colour   S seeker   N no special\n" +
+        "Right click: paint cell type   Tab: next cell type\n" +
+        "G random fixed fill   F all random   X clear specials   L reload   [ ] level";
 
     private void Awake()
     {
-        //Creating blank grid
-        m_grid2D = new CustomGrid2D<EditorVisualCell>(m_levelSO.width, m_levelSO.height, 5f, true, m_gridContainer, (CustomGrid2D<EditorVisualCell> g, int x, int y) => new EditorVisualCell(m_levelSO, g, x, y));
-        //Set name of level
-        m_levelText.text = m_levelSO.levelName;
-        if (m_levelSO.levelName == "")
-            m_levelText.text = m_levelSO.name;
-
-        //Creating random level if not custom nor template level
-        if (m_levelSO.levelCellList.Count == 0)
+#if UNITY_EDITOR
+        if (m_vfxConfig == null)
+            m_vfxConfig = UnityEditor.AssetDatabase.LoadAssetAtPath<Match3VfxConfig>("Assets/ScriptableObjects/Config/Match3VfxConfig.asset");
+#endif
+        m_levels.RemoveAll(l => l == null);
+        if (m_levelSO == null && m_levels.Count > 0)
+            m_levelSO = m_levels[0];
+        m_levelIndex = Mathf.Max(0, m_levels.IndexOf(m_levelSO));
+        if (m_levelSO == null)
         {
-            // Generate random gem level
-            Debug.Log("LOG-LevelEditorTool: Generating new level...");
+            Debug.LogError("LevelEditorTool: no level assigned.");
+            enabled = false;
+            return;
+        }
+        BuildEditor();
+    }
+
+    //------------------------------------------------------------------
+    // Build the editor grid from the level asset
+    //------------------------------------------------------------------
+    private void BuildEditor()
+    {
+        foreach (Transform child in m_gridContainer)
+            Destroy(child.gameObject);
+
+        m_grid2D = new CustomGrid2D<EditorVisualCell>(m_levelSO.width, m_levelSO.height, m_cellSize, true, m_gridContainer,
+            (CustomGrid2D<EditorVisualCell> g, int x, int y) => new EditorVisualCell(this, g, x, y));
+
+        if (m_levelSO.levelCellList == null)
             m_levelSO.levelCellList = new List<CellData>();
-            for (int x = 0; x < m_grid2D.GetWidth(); x++)
-            {
-                for (int y = 0; y < m_grid2D.GetHeight(); y++)
-                {
-                    GemScriptableObj gem = GetRandomValidGem(x,y);
-                    CellScriptableObj cellType = m_levelSO.availableCellTypeList[0]; //Default should always be the normal cell
-                    CellData levelCellData = new CellData { x = x, y = y, cellTypeInfo = cellType, currentContainedGem = gem };
-                    m_levelSO.levelCellList.Add(levelCellData);
-                    m_grid2D.GetCellObject(x, y).cellData = levelCellData;
-                    CreateVisualCell(m_grid2D.GetCellObject(x,y), levelCellData);
-                }
-            }
-        }
-        else
-        {
-            // Loading level
-            Debug.Log("LOG-LevelEditorTool: Loading custom level...");
-            for (int x = 0; x < m_grid2D.GetWidth(); x++)
-            {
-                for (int y = 0; y < m_grid2D.GetHeight(); y++)
-                {
-                    CellData levelCellData = null;
-                    foreach (CellData loadedCellData in m_levelSO.levelCellList)
-                    {
-                        if (loadedCellData.x == x && loadedCellData.y == y)
-                        {
-                            levelCellData = loadedCellData;
-                            break;
-                        }
-                    }
+        bool isNewLevel = m_levelSO.levelCellList.Count == 0;
+        // cells outside the board (width / height made smaller) are dropped
+        int removed = m_levelSO.levelCellList.RemoveAll(c => c == null || c.x < 0 || c.y < 0 || c.x >= m_levelSO.width || c.y >= m_levelSO.height);
+        RebuildLookup();
 
-                    if (levelCellData == null)
-                    {
-                        GemScriptableObj gem = m_levelSO.availableGemList[Random.Range(0, m_levelSO.availableGemList.Count)];
-                        levelCellData = new CellData { x = x, y = y, currentContainedGem = gem };
-                        m_levelSO.levelCellList.Add(levelCellData);
-                    }
-                    m_grid2D.GetCellObject(x, y).cellData = levelCellData;
-                    CreateVisualCell(m_grid2D.GetCellObject(x, y), levelCellData);
+        for (int x = 0; x < m_grid2D.GetWidth(); x++)
+        {
+            for (int y = 0; y < m_grid2D.GetHeight(); y++)
+            {
+                CellData cell = GetLevelCellDataByPos(x, y);
+                if (cell == null)
+                {
+                    // new cell: a normal cell; on a brand new level a gem that makes no match, else "random"
+                    cell = new CellData { x = x, y = y, cellTypeInfo = DefaultCellType() };
+                    m_levelSO.levelCellList.Add(cell);
+                    m_cellLookup[new Vector2Int(x, y)] = cell;
+                    cell.currentContainedGem = isNewLevel ? GetRandomValidGem(x, y) : m_levelSO.ramdomGenerateGem;
                 }
+                if (cell.cellTypeInfo == null)
+                    cell.cellTypeInfo = DefaultCellType();
+                CreateVisualCell(m_grid2D.GetCellObject(x, y), cell);
             }
         }
+        if (isNewLevel || removed > 0)
+            MarkDirty();
+        Debug.Log($"LOG-LevelEditorTool: editing '{m_levelSO.name}' ({m_levelSO.width}x{m_levelSO.height})");
+
         m_grid2D.UpdateCamera(m_cameraTransform);
+        m_typeCount = 0;
         SwapCellTypeEditor();
+        RefreshLevelText();
+        if (m_helpText != null)
+            m_helpText.text = ControlsText;
     }
 
     private void Update()
     {
+        if (m_grid2D == null)
+            return;
+        HandleLevelCommands();
+
         Vector3 mouseWorldPosition = UtilsClass.GetMouseWorldPosition();
-
         m_grid2D.GetXY(mouseWorldPosition, out int x, out int y);
-        //Set Gem and Cell by Mouse position and key input
-        if (IsValidPosition(x, y))
-        {
-            if (Input.GetKey(KeyCode.Alpha1))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.availableGemList[0], true);
-            if (Input.GetKey(KeyCode.Alpha2))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.availableGemList[1], true);
-            if (Input.GetKey(KeyCode.Alpha3))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.availableGemList[2], true);
-            if (Input.GetKey(KeyCode.Alpha4))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.availableGemList[3], true);
-            if (Input.GetKey(KeyCode.Alpha5))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.availableGemList[4], true);
-            if (Input.GetKey(KeyCode.Alpha6))
-                m_grid2D.GetCellObject(x, y).SetGem(m_levelSO.ramdomGenerateGem, true);
+        if (!IsValidPosition(x, y))
+            return;
+        EditorVisualCell cellObj = m_grid2D.GetCellObject(x, y);
 
-            if (Input.GetKeyDown(KeyCode.Keypad1))
-                SwapCellTypeEditor();
+        // gems (hold a key and sweep the mouse to paint several cells)
+        for (int i = 0; i < 5; i++)
+            if (Input.GetKey(KeyCode.Alpha1 + i) && i < m_levelSO.availableGemList.Count)
+                cellObj.SetGem(m_levelSO.availableGemList[i], true);
+        if (Input.GetKey(KeyCode.Alpha6) || Input.GetKey(KeyCode.Alpha0))
+            cellObj.SetGem(m_levelSO.ramdomGenerateGem, true);
 
-            if (Input.GetMouseButton(1))
-            {
-                if (m_selectedCellType == null)
-                    return;
-                var cellObj = m_grid2D.GetCellObject(x, y);
-                cellObj.SetBlockedCell(m_selectedCellType);
-            }
-        }
+        // specials
+        if (Input.GetKey(KeyCode.H)) cellObj.SetSpecial(GemSpecialType.BombHorizontal);
+        if (Input.GetKey(KeyCode.V)) cellObj.SetSpecial(GemSpecialType.BombVertical);
+        if (Input.GetKey(KeyCode.B)) cellObj.SetSpecial(GemSpecialType.BombSquare);
+        if (Input.GetKey(KeyCode.C)) cellObj.SetSpecial(GemSpecialType.BombClearSameGem);
+        if (Input.GetKey(KeyCode.S)) cellObj.SetSpecial(GemSpecialType.Seeker);
+        if (Input.GetKey(KeyCode.N)) cellObj.SetSpecial(GemSpecialType.None);
+
+        // cell type
+        if (Input.GetMouseButton(1) && m_selectedCellType != null)
+            cellObj.SetCellType(m_selectedCellType);
     }
 
-    //
+    private void HandleLevelCommands()
+    {
+        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Keypad1))
+            SwapCellTypeEditor();
+        if (Input.GetKeyDown(KeyCode.G))
+            FillAll(randomPlaceholder: false);
+        if (Input.GetKeyDown(KeyCode.F))
+            FillAll(randomPlaceholder: true);
+        if (Input.GetKeyDown(KeyCode.X))
+            ForEachCell(c => c.SetSpecial(GemSpecialType.None));
+        if (Input.GetKeyDown(KeyCode.L))
+            SwitchTo(m_levelSO);
+        if (m_levels.Count > 1 && Input.GetKeyDown(KeyCode.RightBracket))
+            SwitchTo(m_levels[(m_levelIndex + 1) % m_levels.Count]);
+        if (m_levels.Count > 1 && Input.GetKeyDown(KeyCode.LeftBracket))
+            SwitchTo(m_levels[(m_levelIndex - 1 + m_levels.Count) % m_levels.Count]);
+    }
+
+    private void SwitchTo(LevelScriptableObj level)
+    {
+        SaveLevel();
+        m_levelSO = level;
+        m_levelIndex = Mathf.Max(0, m_levels.IndexOf(level));
+        BuildEditor();
+    }
+
+    private void FillAll(bool randomPlaceholder)
+    {
+        // clear first so the "no match" check only sees gems placed in this pass
+        ForEachCell(c => { if (!c.cellData.IsBlocked) c.cellData.currentContainedGem = null; });
+        for (int x = 0; x < m_grid2D.GetWidth(); x++)
+            for (int y = 0; y < m_grid2D.GetHeight(); y++)
+            {
+                var c = m_grid2D.GetCellObject(x, y);
+                if (c.cellData.IsBlocked)
+                    continue;
+                c.SetGem(randomPlaceholder ? m_levelSO.ramdomGenerateGem : GetRandomValidGem(x, y));
+            }
+    }
+
+    private void ForEachCell(System.Action<EditorVisualCell> action)
+    {
+        for (int x = 0; x < m_grid2D.GetWidth(); x++)
+            for (int y = 0; y < m_grid2D.GetHeight(); y++)
+                action(m_grid2D.GetCellObject(x, y));
+    }
+
+    //------------------------------------------------------------------
+    // Helpers
+    //------------------------------------------------------------------
+    private CellScriptableObj DefaultCellType()
+    {
+        // the normal cell type (the list's first entry if none is marked Normal)
+        foreach (var t in m_levelSO.availableCellTypeList)
+            if (t != null && t.cellType == CellType.Normal)
+                return t;
+        return m_levelSO.availableCellTypeList.Count > 0 ? m_levelSO.availableCellTypeList[0] : null;
+    }
+
     private GemScriptableObj GetRandomValidGem(int x, int y)
     {
         if (m_levelSO.availableGemList.Count == 0)
             return null;
         List<GemScriptableObj> validGemPool = new List<GemScriptableObj>(m_levelSO.availableGemList);
 
-        // Check left 2:
-        if (x >= 2)
-        {
-            CellData left1 = GetLevelCellDataByPos(x - 1, y);
-            CellData left2 = GetLevelCellDataByPos(x - 2, y);
-            if (left1 != null && left2 != null && left1.currentContainedGem != null && left2.currentContainedGem != null)
-            {
-                if (GlobalFunction.CompareGemType(left1.currentContainedGem, left2.currentContainedGem))
-                    GlobalFunction.RemoveGemTypeFromList(validGemPool, left1.currentContainedGem);
-            }
-        }
+        // no 3 in a row: left 2 and down 2
+        RemoveIfPair(validGemPool, GetLevelCellDataByPos(x - 1, y), GetLevelCellDataByPos(x - 2, y));
+        RemoveIfPair(validGemPool, GetLevelCellDataByPos(x, y - 1), GetLevelCellDataByPos(x, y - 2));
+        // no 2x2 square (it makes a seeker)
+        CellData left = GetLevelCellDataByPos(x - 1, y), down = GetLevelCellDataByPos(x, y - 1), diag = GetLevelCellDataByPos(x - 1, y - 1);
+        if (IsConcrete(left) && IsConcrete(down) && IsConcrete(diag) &&
+            GlobalFunction.CompareGemType(left.currentContainedGem, down.currentContainedGem) &&
+            GlobalFunction.CompareGemType(left.currentContainedGem, diag.currentContainedGem))
+            GlobalFunction.RemoveGemTypeFromList(validGemPool, left.currentContainedGem);
 
-        // Check down 2:
-        if (y >= 2)
-        {
-            CellData down1 = GetLevelCellDataByPos(x, y - 1);
-            CellData down2 = GetLevelCellDataByPos(x, y - 2);
-            if (down1 != null && down2 != null && down1.currentContainedGem != null && down2.currentContainedGem != null)
-            {
-                if (GlobalFunction.CompareGemType(down1.currentContainedGem, down2.currentContainedGem))
-                    GlobalFunction.RemoveGemTypeFromList(validGemPool, down1.currentContainedGem);
-            }
-        }
-
-        // If after removing we still have at least one type, pick one; otherwise fallback to random from all candidates
         if (validGemPool.Count == 0)
             return m_levelSO.availableGemList[Random.Range(0, m_levelSO.availableGemList.Count)];
-
         return validGemPool[Random.Range(0, validGemPool.Count)];
     }
-    CellData GetLevelCellDataByPos(int x, int y)
+
+    private bool IsConcrete(CellData c)
     {
-        foreach (CellData cellData in m_levelSO.levelCellList)
-            if (cellData.x == x && cellData.y == y)
-                return cellData;
-        return null;
+        return c != null && !c.IsBlocked && c.currentContainedGem != null && c.currentContainedGem.gemType != GemType.RandomGenerate;
     }
-    
-    //
+
+    private void RemoveIfPair(List<GemScriptableObj> pool, CellData a, CellData b)
+    {
+        if (IsConcrete(a) && IsConcrete(b) && GlobalFunction.CompareGemType(a.currentContainedGem, b.currentContainedGem))
+            GlobalFunction.RemoveGemTypeFromList(pool, a.currentContainedGem);
+    }
+
+    private void RebuildLookup()
+    {
+        m_cellLookup.Clear();
+        foreach (CellData cellData in m_levelSO.levelCellList)
+            m_cellLookup[new Vector2Int(cellData.x, cellData.y)] = cellData;
+    }
+
+    private CellData GetLevelCellDataByPos(int x, int y)
+    {
+        return m_cellLookup.TryGetValue(new Vector2Int(x, y), out var c) ? c : null;
+    }
 
     private void SwapCellTypeEditor()
     {
         int availableCellTypeCount = m_levelSO.availableCellTypeList.Count;
         if (availableCellTypeCount > 0)
         {
+            m_typeCount %= availableCellTypeCount;
             m_selectedCellType = m_levelSO.availableCellTypeList[m_typeCount];
-            m_typeCount++;
-            if (m_typeCount == availableCellTypeCount)
-                m_typeCount = 0;
+            m_typeCount = (m_typeCount + 1) % availableCellTypeCount;
         }
-        if (m_selectedCellType != null)
-            m_currentCellType.text = $"Current Cell brush: {m_selectedCellType.cellName}";
-        else
-            m_currentCellType.text = "ERROR: No Available Cell Types (Level cant be edit)";
+        string brush = m_selectedCellType != null
+            ? $"Cell brush (right click): {m_selectedCellType.cellName}"
+            : "ERROR: No Available Cell Types (Level cant be edit)";
+        m_currentCellType.text = m_helpText == null ? brush + "\n" + ControlsText : brush;
     }
 
-    private void CreateVisualCell(EditorVisualCell visualCellPos, CellData cellData)
+    private void RefreshLevelText()
     {
-        //Setup Cell Data
-        visualCellPos.cellData = cellData;
+        string title = string.IsNullOrEmpty(m_levelSO.levelName) ? m_levelSO.name : m_levelSO.levelName;
+        string index = m_levels.Count > 1 ? $"  ({m_levelIndex + 1}/{m_levels.Count})" : "";
+        m_levelText.text = $"{title}{index}  -  {m_levelSO.width}x{m_levelSO.height}, {m_levelSO.moveAmount} moves, target {m_levelSO.targetScore:N0}";
+    }
 
-        bool isBlockedCell = cellData.cellTypeInfo.cellType == CellType.Blocked;
+    private void CreateVisualCell(EditorVisualCell visualCell, CellData cellData)
+    {
+        visualCell.cellData = cellData;
 
-        //Setup Background cell
-        Transform cellSlotVisualTransform = Instantiate(m_gridBackgroundPrefab, visualCellPos.GetWorldPosition(cellData.x, cellData.y), Quaternion.identity);
+        //Background cell
+        Transform cellSlotVisualTransform = Instantiate(m_gridBackgroundPrefab, visualCell.GetWorldPosition(), Quaternion.identity);
         cellSlotVisualTransform.name = $"cell Bg: {cellData.x} - {cellData.y}";
-        cellSlotVisualTransform.transform.SetParent(visualCellPos.GetGridContainer());
-        cellSlotVisualTransform.transform.localScale = Vector3.one * visualCellPos.GetCellSize();
-        visualCellPos.bgSpriteRenderer = cellSlotVisualTransform.Find("sprite").GetComponent<SpriteRenderer>();
+        cellSlotVisualTransform.SetParent(m_gridContainer);
+        cellSlotVisualTransform.localScale = Vector3.one * m_cellSize;
+        visualCell.bgSpriteRenderer = cellSlotVisualTransform.Find("sprite").GetComponent<SpriteRenderer>();
 
-        //Setup Gem visual
-        Transform gemVisualTransform = Instantiate(m_gemPrefab, visualCellPos.GetWorldPosition(cellData.x, cellData.y), Quaternion.identity);
-        gemVisualTransform.name = isBlockedCell ? "Gem: Null" : $"Gem: {cellData.currentContainedGem.gemName}";
-        gemVisualTransform.transform.SetParent(cellSlotVisualTransform);
-        gemVisualTransform.transform.localScale = Vector3.one;
-        visualCellPos.gemSpriteRenderer = gemVisualTransform.Find("sprite").GetComponent<SpriteRenderer>();
-        visualCellPos.gemSpriteRenderer.sortingOrder = visualCellPos.bgSpriteRenderer.sortingOrder + 1;
+        //Gem visual (GemView shows the special overlay too)
+        Transform gemVisualTransform = Instantiate(m_gemPrefab, visualCell.GetWorldPosition(), Quaternion.identity);
+        gemVisualTransform.SetParent(cellSlotVisualTransform);
+        gemVisualTransform.localScale = Vector3.one;
+        visualCell.gemView = gemVisualTransform.GetComponent<GemView>();
+        visualCell.gemSpriteRenderer = gemVisualTransform.Find("sprite").GetComponent<SpriteRenderer>();
+        visualCell.gemSpriteRenderer.sortingOrder = visualCell.bgSpriteRenderer.sortingOrder + 1;
 
-        //Remove gem if cell is blocked
-        //Start Spawning Gem and set Cell Status
-        if (isBlockedCell)
-            visualCellPos.gemSpriteRenderer.sprite = null;
-        else
-            visualCellPos.SetGem(cellData.currentContainedGem);
-        visualCellPos.SetBlockedCell(cellData.cellTypeInfo);
+        visualCell.Refresh();
     }
 
     private bool IsValidPosition(int x, int y)
     {
-        if (x < 0 || y < 0 ||
-            x >= m_grid2D.GetWidth() || y >= m_grid2D.GetHeight())
-        {
-            // Invalid position
-            return false;
-        }
-        else
-        {
-            return true;
-        }
+        return x >= 0 && y >= 0 && x < m_grid2D.GetWidth() && y < m_grid2D.GetHeight();
+    }
+
+    private void MarkDirty()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(m_levelSO);
+#endif
+    }
+
+    private void SaveLevel()
+    {
+#if UNITY_EDITOR
+        if (m_levelSO != null)
+            UnityEditor.AssetDatabase.SaveAssetIfDirty(m_levelSO);
+#endif
+    }
+
+    private void OnDisable()
+    {
+        SaveLevel();
     }
 
     //Visual cell wrapper to show board editor
     private class EditorVisualCell
     {
         public SpriteRenderer gemSpriteRenderer;
-        public CellData cellData;
         public SpriteRenderer bgSpriteRenderer;
+        public GemView gemView;
+        public CellData cellData;
 
-        private LevelScriptableObj levelSO;
-        private CustomGrid2D<EditorVisualCell> grid2D;
-        private int x;
-        private int y;
+        private readonly LevelEditorTool tool;
+        private readonly CustomGrid2D<EditorVisualCell> grid2D;
+        private readonly int x;
+        private readonly int y;
 
-        public EditorVisualCell(LevelScriptableObj levelSO, CustomGrid2D<EditorVisualCell> grid, int x, int y)
+        public EditorVisualCell(LevelEditorTool tool, CustomGrid2D<EditorVisualCell> grid, int x, int y)
         {
-            this.levelSO = levelSO;
+            this.tool = tool;
             this.grid2D = grid;
             this.x = x;
             this.y = y;
         }
 
-        public Vector3 GetWorldPosition(int x, int y)
+        public Vector3 GetWorldPosition()
         {
             return grid2D.GetWorldPos(x, y);
         }
 
-        public float GetCellSize()
-        {
-            return grid2D.GetCellSize();
-        }
-
-        public Transform GetGridContainer()
-        {
-            return grid2D.GetGridContainer();
-        }
-
         public void SetGem(GemScriptableObj gemSO, bool isMouseClick = false)
         {
-            //Set this to only check if using editor not when generate level!!
-            if (cellData.cellTypeInfo.cellType  == CellType.Blocked)
+            if (gemSO == null)
+                return;
+            if (cellData.IsBlocked)
             {
-                if(isMouseClick)
-                    Debug.LogError("ERROR-LevelEditorTool: Cannot place Gem in blocked slot!");
+                if (isMouseClick)
+                    Debug.LogWarning("LevelEditorTool: cannot place a gem in a blocked cell.");
                 return;
             }
-            gemSpriteRenderer.sprite = gemSO.sprite;
+            if (cellData.currentContainedGem == gemSO)
+                return;
             cellData.currentContainedGem = gemSO;
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(levelSO);
-#endif
+            Refresh();
+            tool.MarkDirty();
         }
 
-        public void SetBlockedCell(CellScriptableObj cellType)
+        public void SetSpecial(GemSpecialType special)
         {
+            if (cellData.IsBlocked || cellData.specialType == special)
+                return;
+            cellData.specialType = special;
+            Refresh();
+            tool.MarkDirty();
+        }
+
+        public void SetCellType(CellScriptableObj cellType)
+        {
+            if (cellData.cellTypeInfo == cellType)
+                return;
             cellData.cellTypeInfo = cellType;
-            bgSpriteRenderer.sprite = cellType.sprite;
-            if (cellType.cellType == CellType.Blocked)
-                gemSpriteRenderer.sprite = null;
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(levelSO);
-#endif
+            if (cellData.IsBlocked)
+                cellData.specialType = GemSpecialType.None;
+            else if (cellData.currentContainedGem == null)
+                cellData.currentContainedGem = tool.m_levelSO.ramdomGenerateGem;
+            Refresh();
+            tool.MarkDirty();
+        }
+
+        public void Refresh()
+        {
+            if (cellData.cellTypeInfo != null)
+                bgSpriteRenderer.sprite = cellData.cellTypeInfo.sprite;
+            // same checkerboard as the game board, so special-gem art (white stripes / ribbons) reads the same way
+            var vfx = tool.m_vfxConfig;
+            if (vfx != null)
+                bgSpriteRenderer.color = cellData.IsBlocked ? Color.white : ((x + y) % 2 == 0 ? vfx.cellColorA : vfx.cellColorB);
+            bool show = !cellData.IsBlocked && cellData.currentContainedGem != null;
+            gemSpriteRenderer.gameObject.SetActive(show);
+            if (!show)
+                return;
+            if (gemView != null)
+                gemView.Setup(cellData.currentContainedGem, cellData.specialType, tool.m_vfxConfig);
+            else
+                gemSpriteRenderer.sprite = cellData.currentContainedGem.sprite;
         }
     }
 }

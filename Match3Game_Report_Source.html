@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Báo cáo Lập trình Game cơ bản - Match-3 Gem</title>
+<title>Báo cáo Lập trình Game cơ bản - MerryXmatch-3 (Match-3 Gem)</title>
 <style>
 @page { size: A4; margin: 2.2cm 2.2cm 2.2cm 2.5cm; }
 body { font-family: Arial, 'Times New Roman', sans-serif; font-size: 11pt; line-height: 1.45; color: #202938; }
@@ -14,6 +14,9 @@ li { margin: 3px 0; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
 th, td { border: 1px solid #9EADBC; padding: 6px 7px; vertical-align: top; }
 th { background: #D9EAF7; color: #17365D; }
+table.figs td { border: 0; text-align: center; padding: 4px; vertical-align: top; }
+table.figs img { width: 100%; max-width: 210px; border: 1px solid #9EADBC; }
+.caption { font-size: 9pt; color: #536273; text-align: center; }
 .cover { text-align: center; padding-top: 150px; }
 .cover h1 { border: 0; font-size: 27pt; line-height: 1.35; }
 .cover h2 { color: #3D85C6; font-size: 18pt; }
@@ -22,260 +25,539 @@ th { background: #D9EAF7; color: #17365D; }
 .note { background: #EEF5FB; border-left: 4px solid #3D85C6; padding: 8px 12px; }
 .small { font-size: 9pt; color: #536273; }
 .center { text-align: center; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 </style>
 </head>
 <body>
 <div class="cover">
 <p><b>BÁO CÁO MÔN LẬP TRÌNH GAME CƠ BẢN</b></p>
 <br><br>
-<h1>TRÒ CHƠI GHÉP ĐÁ QUÝ<br>MATCH-3 GEM</h1>
-<h2>Phân tích thiết kế và hiện thực hóa bằng Unity</h2>
+<h1>TRÒ CHƠI GHÉP ĐÁ GIÁNG SINH<br>MERRYXMATCH-3 (MATCH-3 GEM)</h1>
+<h2>Phân tích thiết kế, hiện thực hóa bằng Unity và hướng dẫn sử dụng</h2>
 <br><br><br>
 <p><b>Người thực hiện:</b> ........................................................</p>
 <p><b>Lớp:</b> ........................................................</p>
 <p><b>Giảng viên hướng dẫn:</b> ........................................................</p>
 <br><br><br>
 <p>................................, 2026</p>
+<p class="small">Bản tiếng Anh của báo cáo: <code>Match3Game_Report_Source_EN.html</code></p>
 </div>
 
 <div class="pagebreak">
 <h1>THÔNG TIN CHUNG</h1>
 <table>
 <tr><th style="width:30%">Thông tin</th><th>Nội dung</th></tr>
-<tr><td>Tên project</td><td>Match3Game - Match-3 Gem</td></tr>
-<tr><td>Thể loại</td><td>Game giải đố ghép 3 (match-3), chơi đơn</td></tr>
-<tr><td>Nền tảng phát triển</td><td>Unity; mã gameplay viết bằng C#</td></tr>
-<tr><td>Scene chính</td><td><code>Match3Gem.unity</code>; scene công cụ chỉnh level: <code>Match3Gem_LevelEditor.unity</code></td></tr>
-<tr><td>Công nghệ, thư viện đáng chú ý</td><td>Unity UI/TextMesh Pro, ScriptableObject, DOTween; có sử dụng tiện ích lưới và âm thanh trong project</td></tr>
-<tr><td>Phạm vi hiện thực</td><td>Tạo bảng ô, kéo đổi đá kề nhau, ghép/xóa, tính điểm, rơi và thêm đá, giới hạn lượt, mục tiêu điểm, ô bị chặn, hiệu ứng và âm thanh</td></tr>
+<tr><td>Tên project</td><td>Match3FinalYear - Match-3 Gem; tên hiển thị trong game: <b>MerryXmatch-3</b> (chủ đề Giáng sinh)</td></tr>
+<tr><td>Thể loại</td><td>Game giải đố ghép 3 (match-3), chơi đơn, nhịp chơi nhẹ nhàng</td></tr>
+<tr><td>Người chơi mục tiêu</td><td>Người lớn từ khoảng 35 tuổi trở lên, thích trò chơi giải đố thư giãn, không áp lực thời gian</td></tr>
+<tr><td>Nền tảng phát triển</td><td>Unity 6 (6000.3.7f1), Built-in Render Pipeline, 2D; mã viết bằng C#. Giao diện được dựng cho màn hình dọc (tỉ lệ 9:16) và vẫn hiển thị được ở màn hình ngang</td></tr>
+<tr><td>Scene chính</td><td><code>Assets/Scenes/Match3Gem.unity</code>; scene chỉnh level: <code>Assets/Scenes/Match3Gem_LevelEditor.unity</code></td></tr>
+<tr><td>Công nghệ, thư viện</td><td>Unity UI (uGUI), TextMesh Pro, ScriptableObject, DOTween, ParticleSystem; công cụ editor tự viết (menu <b>Tools &gt; Match3</b>)</td></tr>
+<tr><td>Phạm vi hiện thực</td><td>Bảng ô, đổi đá bằng kéo hoặc chạm, ghép và xóa, 5 loại đá đặc biệt và các tổ hợp (combo), phản ứng dây chuyền, tính điểm theo chuỗi ghép, giới hạn lượt, thắng ngay khi đạt mục tiêu kèm màn thưởng (finale), gợi ý nước đi, xáo bảng, bộ 4 level chơi nối tiếp và lặp lại (có bảng hình cây thông, vòng hoa), công cụ chỉnh level, màn hình chính có các tab (Cửa hàng mẫu, Bảng xếp hạng, Cài đặt), hiệu ứng hình ảnh, âm thanh và nhạc chủ đề Giáng sinh</td></tr>
 </table>
 
 <h1>TÓM TẮT NỘI DUNG TRÒ CHƠI</h1>
-<p>Match-3 Gem là trò chơi giải đố trên một bảng gồm các ô chứa những viên đá có loại khác nhau. Người chơi kéo một viên sang ô liền kề để đổi chỗ. Nếu sau khi đổi có từ ba viên cùng loại trở lên nối thành hàng ngang hoặc hàng dọc, nhóm đó được xóa và người chơi nhận điểm.</p>
-<p>Sau khi xóa, các viên phía trên rơi xuống và những vị trí còn trống được bổ sung đá mới. Nếu việc rơi và bổ sung tạo thành nhóm hợp lệ khác, game tiếp tục xử lý chuỗi ghép. Mỗi màn có số lượt và mục tiêu điểm riêng. Khi hết lượt, điểm đạt mục tiêu thì thắng; nếu chưa đạt thì thua. Ô bị chặn không thể di chuyển như ô bình thường. Khi bảng không còn nước đi hợp lệ, game xáo trộn các viên để tiếp tục chơi.</p>
-<p>Báo cáo mô tả cách tổ chức dữ liệu, luồng chơi và vai trò các script trong project hiện có. Nội dung không khẳng định các kịch bản kiểm thử hoặc bản build đã được chạy.</p>
+<p>MerryXmatch-3 là trò chơi ghép đá trên bảng ô vuông với không khí đêm Giáng sinh: tuyết rơi nhẹ, đèn trang trí và nhạc hộp nhạc êm dịu. Người chơi đổi chỗ hai viên đá kề nhau; khi có từ ba viên cùng loại trở lên nối thành hàng ngang hoặc dọc, nhóm đó được xóa và người chơi nhận điểm. Đá phía trên rơi xuống, đá mới được bổ sung và các nhóm ghép tự phát tiếp tục được xử lý.</p>
+<p>Những nhóm ghép lớn hoặc có hình dạng đặc biệt tạo ra <b>đá đặc biệt</b>: đá sọc xóa cả hàng hoặc cột, hộp quà nổ một vùng 3×3, quả châu cầu vồng xóa mọi viên cùng màu, bông tuyết bay đến một viên ngẫu nhiên. Đổi chỗ đá đặc biệt với một viên bất kỳ sẽ kích hoạt nó ngay; đổi hai đá đặc biệt với nhau tạo ra combo mạnh hơn.</p>
+<p>Game có bộ 4 level chơi theo thứ tự, hết level cuối thì quay lại level đầu; một số level có bảng hình dạng đặc biệt (cây thông, vòng hoa) và đá đặc biệt đặt sẵn. Mỗi màn có số lượt và điểm mục tiêu. Người chơi thắng ngay khi đạt mục tiêu; số lượt còn lại được đổi thành màn thưởng (các viên biến thành đá sọc và nổ, cộng thêm điểm). Hết lượt mà chưa đạt mục tiêu thì thua. Màn hình chính có thanh tab dưới cùng (Thành tựu, Cửa hàng, Trang chủ, Xếp hạng, Thử thách), bảng xếp hạng lưu điểm cao nhất của người chơi và bảng cài đặt bật/tắt nhạc, âm thanh, rung.</p>
+<p>Báo cáo mô tả thiết kế, cách tổ chức project, các thuật toán chính, kết quả kiểm thử đã thực hiện, đồng thời có phần hướng dẫn chơi và hướng dẫn sử dụng project (Phần 7).</p>
 
 <h1>THUẬT NGỮ</h1>
 <table>
-<tr><th>Thuật ngữ</th><th>Giải thích</th></tr>
+<tr><th style="width:28%">Thuật ngữ</th><th>Giải thích</th></tr>
 <tr><td>Match-3</td><td>Luật ghép ít nhất ba vật phẩm cùng loại trên một hàng hoặc cột.</td></tr>
-<tr><td>Cell / ô</td><td>Một vị trí trên lưới; có loại ô và có thể chứa một viên đá.</td></tr>
-<tr><td>Gem / đá</td><td>Vật phẩm được người chơi đổi chỗ và ghép.</td></tr>
-<tr><td>Grid / lưới</td><td>Cấu trúc hai chiều dùng để quản lý tọa độ các ô.</td></tr>
-<tr><td>Prefab</td><td>Mẫu GameObject để Unity tạo ra nhiều bản sao trong scene.</td></tr>
-<tr><td>ScriptableObject</td><td>Asset của Unity dùng lưu dữ liệu, ví dụ cấu hình level, loại đá và loại ô.</td></tr>
-<tr><td>Coroutine</td><td>Cách chạy một quy trình qua nhiều khung hình, thường dùng để chờ animation hoàn tất.</td></tr>
-<tr><td>Tween</td><td>Thư viện nội suy chuyển động/giá trị theo thời gian; project dùng DOTween cho hiệu ứng.</td></tr>
-<tr><td>Cascade / chuỗi ghép</td><td>Các nhóm mới tự tạo thành sau khi đá rơi và được bổ sung.</td></tr>
-<tr><td>Game state</td><td>Trạng thái điều khiển game; ở đây gồm Busy, PlayerMove và GameOver.</td></tr>
+<tr><td>Cell / ô</td><td>Một vị trí trên lưới; có loại ô (thường hoặc bị chặn) và có thể chứa một viên đá.</td></tr>
+<tr><td>Gem / đá</td><td>Vật phẩm người chơi đổi chỗ và ghép. Có 5 loại: Star, Heart, Diamond, Hexa, Circle.</td></tr>
+<tr><td>Đá đặc biệt (special gem)</td><td>Đá được tạo từ nhóm ghép lớn hoặc có hình dạng đặc biệt; khi kích hoạt sẽ xóa nhiều ô theo một mẫu.</td></tr>
+<tr><td>Combo</td><td>Hiệu ứng khi đổi chỗ hai đá đặc biệt với nhau, mạnh hơn từng viên riêng lẻ.</td></tr>
+<tr><td>Cascade / chuỗi ghép</td><td>Các nhóm ghép tự tạo thành sau khi đá rơi và được bổ sung; mỗi bước chuỗi tăng hệ số điểm.</td></tr>
+<tr><td>Wave / đợt nổ</td><td>Một lượt xử lý các vụ nổ; đá đặc biệt bị trúng nổ sẽ kích hoạt ở đợt kế tiếp (phản ứng dây chuyền).</td></tr>
+<tr><td>Finale / màn thưởng</td><td>Sau khi thắng, mỗi lượt còn lại biến một viên thành đá sọc và kích hoạt để cộng điểm thưởng.</td></tr>
+<tr><td>Prefab</td><td>Mẫu GameObject để Unity tạo nhiều bản sao trong scene.</td></tr>
+<tr><td>ScriptableObject</td><td>Asset của Unity dùng lưu dữ liệu: level, loại đá, loại ô và các file cấu hình luật, hiệu ứng, âm thanh.</td></tr>
+<tr><td>Coroutine</td><td>Quy trình chạy qua nhiều khung hình, dùng để chờ animation trước khi xử lý bước tiếp theo.</td></tr>
+<tr><td>Tween / easing</td><td>Nội suy giá trị theo thời gian với đường cong tăng tốc/giảm tốc; project dùng DOTween để mọi thay đổi đều chuyển tiếp mượt.</td></tr>
+<tr><td>CanvasGroup</td><td>Component của Unity UI điều khiển độ trong suốt và khả năng nhận thao tác của cả một nhóm giao diện; dùng để làm mờ dần menu và popup.</td></tr>
+<tr><td>9-slice</td><td>Cách chia một ảnh khung thành 9 phần để kéo giãn phần giữa mà không làm méo các góc bo.</td></tr>
+<tr><td>Bộ level (level set)</td><td>Danh sách level có thứ tự trên GameMaster; thắng thì sang level sau, hết thì quay lại từ đầu.</td></tr>
+<tr><td>Game state</td><td>Trạng thái điều khiển game: Busy, PlayerMove, GameOver.</td></tr>
+<tr><td>PlayerPrefs</td><td>Kho lưu khóa-giá trị đơn giản của Unity, dùng lưu điểm cao nhất, level đang chơi và các lựa chọn cài đặt.</td></tr>
 </table>
 
 <h1>MỤC LỤC</h1>
 <ol>
 <li>Phần 1: Giới thiệu tổng quan</li>
 <li>Phần 2: Thiết kế trò chơi</li>
-<li>Phần 3: Cấu trúc project và tài nguyên</li>
-<li>Phần 4: Kiến trúc và hiện thực hóa</li>
-<li>Phần 5: Kiểm thử, đóng gói và hướng phát triển</li>
+<li>Phần 3: Giao diện, hình ảnh và âm thanh</li>
+<li>Phần 4: Cấu trúc project và tài nguyên</li>
+<li>Phần 5: Kiến trúc và hiện thực hóa</li>
+<li>Phần 6: Kiểm thử, đóng gói và hướng phát triển</li>
+<li>Phần 7: Hướng dẫn chơi và hướng dẫn sử dụng project</li>
+<li>Phụ lục: Công cụ hỗ trợ, nguồn tài nguyên và tài liệu tham chiếu</li>
 </ol>
-<p class="small">Mục lục được trình bày theo các phần để tiện theo dõi. Có thể cập nhật số trang tự động trong Word sau khi chỉnh sửa tài liệu.</p>
+<p class="small">Có thể cập nhật số trang tự động trong Word sau khi mở và chỉnh sửa tài liệu.</p>
+</div>
 
 <div class="pagebreak">
 <h1>PHẦN 1: GIỚI THIỆU TỔNG QUAN</h1>
 <h2>1.1. Lý do chọn trò chơi</h2>
-<p>Game ghép 3 có luật cơ bản dễ hiểu nhưng phần xử lý bên trong có nhiều bài toán phù hợp với môn lập trình game: quản lý lưới, nhận biết thao tác kéo, kiểm tra điều kiện ghép, cập nhật dữ liệu bảng, đồng bộ animation với logic và kiểm tra điều kiện thắng/thua. Đây là phạm vi vừa đủ để thực hành cách chia trách nhiệm giữa các thành phần của một project Unity.</p>
-<h2>1.2. Phạm vi</h2>
-<p>Project tập trung vào một màn chơi dạng bảng ô vuông. Người chơi thao tác bằng chuột theo kiểu nhấn-kéo-thả; chỉ đổi đá với ô kề theo một hướng ngang hoặc dọc. Mục tiêu hiện có là đạt điểm yêu cầu trong số lượt quy định. Asset level cho phép cấu hình chiều rộng, chiều cao, loại đá được dùng, loại ô, số lượt và điểm mục tiêu.</p>
-<p>Trong mã hiện có, <code>GoalType</code> mới khai báo mục tiêu điểm; enum <code>GemSpecialType</code> có các tên loại đá đặc biệt nhưng không thấy cơ chế xử lý các loại đó trong luồng match chính. Vì vậy báo cáo chỉ xem tính năng đang thực thi là ghép đá thường, không mô tả power-up như tính năng hoàn thiện.</p>
-<h2>1.3. Mục tiêu</h2>
+<p>Game ghép 3 có luật cơ bản dễ hiểu nhưng phần xử lý bên trong chứa nhiều bài toán phù hợp với môn lập trình game: quản lý lưới, nhận biết thao tác, nhận diện hình dạng nhóm ghép, xử lý phản ứng dây chuyền, đồng bộ animation với logic và kiểm tra điều kiện thắng/thua. Phạm vi này đủ để thực hành cách chia trách nhiệm giữa các thành phần trong một project Unity, đồng thời có chỗ để luyện thiết kế giao diện và hiệu ứng.</p>
+<h2>1.2. Đối tượng người chơi và định hướng trải nghiệm</h2>
+<p>Trò chơi hướng tới người lớn thích giải đố thư giãn. Từ đó, các lựa chọn thiết kế ưu tiên sự êm dịu và dễ chơi: không có đồng hồ đếm ngược, gợi ý nhẹ nhàng khi người chơi chưa thao tác trong 6 giây, có thể chạm hai lần thay vì kéo, chữ to có viền, tương phản rõ, hiệu ứng nổi bật nhưng không gây giật mình, nhạc nền chậm và âm thanh mềm (hộp nhạc, chuông, tuyết). Mọi thay đổi trên màn hình đều được chuyển tiếp mượt, không có gì xuất hiện hay biến mất đột ngột.</p>
+<h2>1.3. Phạm vi</h2>
+<p>Project gồm màn chơi dạng bảng ô vuông, một bộ level và một màn hình chính. Người chơi có thể kéo đá sang ô kề hoặc chạm một viên rồi chạm viên bên cạnh. Mục tiêu của màn là đạt điểm yêu cầu trong số lượt quy định. Asset level cấu hình chiều rộng, chiều cao, loại đá được dùng, loại từng ô, đá cố định và đá đặc biệt đặt sẵn, số lượt và điểm mục tiêu.</p>
+<p>Cửa hàng và số xu, số tim ở thanh trên là <b>giao diện mẫu (mock)</b> phục vụ phần đánh giá thiết kế giao diện: có phản hồi khi nhấn nhưng không có logic mua bán. Các tab Thành tựu và Thử thách đang khóa. Phần có logic thật ở màn hình chính là bảng xếp hạng (lưu điểm cao nhất của người chơi) và bảng cài đặt.</p>
+<h2>1.4. Mục tiêu</h2>
 <ul>
-<li>Tạo bảng theo cấu hình level và hạn chế bộ ba xuất hiện sẵn khi bắt đầu.</li>
-<li>Cho phép đổi hai viên đá kề nhau và hoàn tác nếu đổi chỗ không tạo nhóm ghép.</li>
-<li>Xóa các nhóm cùng loại, cộng điểm, làm đá rơi và bổ sung đá mới.</li>
-<li>Khóa thao tác trong lúc game đang chạy animation để trạng thái dữ liệu và hình ảnh không bị lệch.</li>
-<li>Hiển thị điểm, số lượt, mục tiêu và kết quả màn chơi.</li>
-<li>Tách dữ liệu level khỏi logic để có thể cấu hình level bằng asset và scene editor.</li>
+<li>Tạo bảng theo cấu hình level, không có nhóm ghép sẵn khi bắt đầu và luôn có ít nhất một nước đi.</li>
+<li>Cho phép đổi hai viên kề nhau, hoàn tác nếu không có kết quả.</li>
+<li>Nhận diện nhóm ghép theo hình dạng (hàng 3, 4, 5, chữ L/T/+, khối 2×2) và tạo đá đặc biệt tương ứng.</li>
+<li>Kích hoạt đá đặc biệt, combo và phản ứng dây chuyền theo từng đợt, tính điểm chính xác.</li>
+<li>Khóa thao tác khi game đang xử lý để dữ liệu và hình ảnh luôn khớp nhau.</li>
+<li>Chơi một bộ level theo thứ tự và lặp lại, có công cụ chỉnh level để thiết kế.</li>
+<li>Xây dựng màn hình chính, cửa hàng mẫu, bảng xếp hạng, cài đặt theo một bộ giao diện chủ đề Giáng sinh thống nhất.</li>
+<li>Tách dữ liệu và cấu hình khỏi mã: mọi con số, hình ảnh, âm thanh đều có thể đổi trong Inspector.</li>
 </ul>
-<h2>1.4. Công nghệ sử dụng</h2>
+<h2>1.5. Công nghệ sử dụng</h2>
 <table>
-<tr><th>Công nghệ/thành phần</th><th>Vai trò</th></tr>
-<tr><td>Unity và C#</td><td>Tạo scene, GameObject, component và xử lý logic game.</td></tr>
-<tr><td>ScriptableObject</td><td>Lưu cấu hình level, dữ liệu viên đá và ô.</td></tr>
-<tr><td>DOTween</td><td>Tạo animation đổi chỗ, biến mất, xuất hiện và hiệu ứng trên bảng.</td></tr>
-<tr><td>TextMesh Pro / Unity UI</td><td>Hiển thị điểm, lượt, mục tiêu và popup.</td></tr>
-<tr><td>Unity Input API</td><td>Đọc trạng thái chuột trong <code>BoardGameplay</code>.</td></tr>
-<tr><td>SoundManager / AudioSource</td><td>Phát nhạc nền và hiệu ứng âm thanh.</td></tr>
+<tr><th style="width:30%">Công nghệ/thành phần</th><th>Vai trò</th></tr>
+<tr><td>Unity 6 và C#</td><td>Scene, GameObject, component, logic game và công cụ editor.</td></tr>
+<tr><td>ScriptableObject</td><td>Level, loại đá, loại ô; ba file cấu hình <code>Match3Config</code> (luật, điểm, thời gian), <code>Match3VfxConfig</code> (hình đá đặc biệt, hiệu ứng, màu bảng), <code>Match3AudioConfig</code> (âm thanh, nhạc).</td></tr>
+<tr><td>DOTween</td><td>Toàn bộ chuyển động và chuyển tiếp: đổi chỗ, xóa, rơi, menu, popup, trượt tab, camera khi chuyển level, đếm điểm, nhạc nhỏ dần.</td></tr>
+<tr><td>Unity UI (uGUI) và TextMesh Pro</td><td>HUD, màn hình chính, popup; font Lilita One có viền và bóng đổ.</td></tr>
+<tr><td>ParticleSystem</td><td>Tuyết rơi nền, tuyết trên menu, mảnh vỡ, tia lấp lánh, hiệu ứng nổ.</td></tr>
+<tr><td>PlayerPrefs</td><td>Lưu điểm cao nhất mỗi level, vị trí trong bộ level và trạng thái nhạc/âm thanh/rung.</td></tr>
+<tr><td>Figma (thiết kế)</td><td>Logo MerryXmatch-3 và bộ giao diện (biểu tượng, nút, khung, gói tim), xuất ra PNG.</td></tr>
+<tr><td>ElevenLabs (âm thanh)</td><td>Tạo 16 nhóm hiệu ứng âm thanh và 2 bản nhạc nền Giáng sinh.</td></tr>
+<tr><td>Python + Pillow</td><td>Vẽ các texture hiệu ứng, khung đá đặc biệt và hình nền (<code>Tools/gen_xmas_textures.py</code>).</td></tr>
 </table>
+</div>
 
 <div class="pagebreak">
 <h1>PHẦN 2: THIẾT KẾ TRÒ CHƠI</h1>
 <h2>2.1. Ý tưởng</h2>
-<p>Người chơi tìm cách sắp xếp các viên đá cùng loại thành đường liên tiếp. Mỗi nước đi cần cân nhắc vì chỉ những lần đổi chỗ tạo ra nhóm ghép mới được tính là nước đi hợp lệ và tiêu tốn lượt. Bảng có thể chứa ô bị chặn để tạo hình dạng hoặc trở ngại cho màn chơi.</p>
+<p>Người chơi sắp xếp các viên đá cùng loại thành đường liên tiếp trong một khung cảnh đêm Giáng sinh yên tĩnh. Mỗi nước đi đều có giá trị vì số lượt có hạn; việc tạo ra và phối hợp các đá đặc biệt là cách chính để đạt điểm cao. Nhịp chơi chậm, không áp lực thời gian.</p>
 <h2>2.2. Vòng lặp chính (Core loop)</h2>
 <ol>
-<li>Quan sát các viên đá và chọn một viên.</li>
-<li>Kéo sang một ô kề ngang hoặc dọc.</li>
-<li>Kiểm tra kết quả đổi chỗ: nếu không có nhóm ghép thì hoàn tác; nếu có thì trừ lượt.</li>
-<li>Cộng điểm, chạy hiệu ứng xóa và cập nhật dữ liệu các ô.</li>
-<li>Cho đá phía trên rơi xuống, bổ sung đá mới và tiếp tục tìm nhóm ghép tự phát.</li>
-<li>Nếu không còn nước đi, xáo trộn bảng; nếu hết lượt thì so điểm với mục tiêu.</li>
+<li>Quan sát bảng; nếu chưa thao tác trong 6 giây, game nhẹ nhàng gợi ý một nước đi.</li>
+<li>Kéo một viên sang ô kề, hoặc chạm viên đó rồi chạm viên bên cạnh.</li>
+<li>Nếu đổi chỗ không tạo nhóm ghép và không có đá đặc biệt, hai viên trở về chỗ cũ, không mất lượt.</li>
+<li>Nếu có nhóm ghép hoặc đá đặc biệt được kích hoạt: trừ một lượt, xóa đá, cộng điểm, tạo đá đặc biệt nếu nhóm có hình dạng phù hợp.</li>
+<li>Đá đặc biệt bị trúng nổ kích hoạt ở đợt tiếp theo (phản ứng dây chuyền).</li>
+<li>Đá rơi xuống, đá mới bổ sung; các nhóm ghép tự phát được xử lý với hệ số điểm tăng dần.</li>
+<li>Đạt mục tiêu thì thắng ngay và chơi màn thưởng; hết lượt mà chưa đạt thì thua. Nếu bảng hết nước đi, game xáo trộn.</li>
 </ol>
 <h2>2.3. Luật chơi</h2>
 <ul>
-<li>Nhóm ghép được nhận diện theo loại đá (GemType), không dựa trên tên hiển thị.</li>
-<li>Nhóm phải có ít nhất 3 viên nằm liền nhau trên cùng hàng hoặc cùng cột.</li>
-<li>Chỉ các ô kề nhau theo phương ngang/dọc được đổi chỗ. Ô ngoài bảng, ô trống hoặc ô bị chặn không phải đích hợp lệ.</li>
-<li>Nếu đổi chỗ không tạo match, hai viên được trả về vị trí ban đầu và không trừ lượt.</li>
-<li>Nếu đổi chỗ tạo match, một lượt bị trừ và tất cả ô thuộc nhóm được xóa.</li>
-<li>Điểm cơ bản là 600 điểm cho mỗi viên bị xóa. Nhóm 3 viên dùng hệ số 1; nhóm 4 viên dùng hệ số 2; nhóm lớn hơn 4 dùng hệ số 3.</li>
-<li>Sau khi xóa, đá rơi và được bổ sung. Game quét lại bảng để xử lý các chuỗi ghép tiếp theo.</li>
-<li>Khi hết lượt, đạt hoặc vượt điểm mục tiêu thì thắng; nếu thấp hơn mục tiêu thì thua.</li>
+<li>Nhóm ghép được nhận diện theo loại đá (GemType). Quả châu cầu vồng (colour bomb) không tham gia ghép thường.</li>
+<li>Nhóm hợp lệ: ít nhất 3 viên liền nhau cùng hàng hoặc cùng cột, hoặc một khối 2×2 cùng loại.</li>
+<li>Chỉ đổi chỗ được hai ô kề nhau theo phương ngang/dọc. Ô ngoài bảng, ô trống và ô bị chặn không phải đích hợp lệ.</li>
+<li>Đổi chỗ một đá đặc biệt với một viên bất kỳ sẽ kích hoạt đá đặc biệt ngay tại ô nó vừa di chuyển tới, không cần tạo nhóm ghép (tùy chọn <code>swapFiresSpecials</code>; tắt đi sẽ theo luật chặt: đá đặc biệt chỉ nổ khi được ghép).</li>
+<li>Khi đạt điểm mục tiêu, người chơi thắng ngay. Hết lượt mà điểm thấp hơn mục tiêu thì thua.</li>
 </ul>
-<p class="note"><b>Ví dụ tính điểm:</b> ghép 3 viên được 3 × 600 × 1 = 1.800 điểm; ghép 4 viên được 4 × 600 × 2 = 4.800 điểm. Đây là công thức trong <code>GameMaster.AddScore</code>.</p>
-<h2>2.4. Các thành phần của màn chơi</h2>
+<h2>2.4. Đá đặc biệt</h2>
 <table>
-<tr><th>Thành phần</th><th>Chức năng</th></tr>
-<tr><td>Bảng (Board)</td><td>Lưới có chiều rộng/cao lấy từ asset level; mỗi vị trí là một CellData.</td></tr>
-<tr><td>Ô thường</td><td>Ô có thể chứa đá, được chọn và tham gia đổi chỗ.</td></tr>
-<tr><td>Ô bị chặn</td><td>Ô có loại CellType.Blocked; không được dùng như ô đi lại bình thường.</td></tr>
-<tr><td>Viên đá</td><td>Asset GemScriptableObj chứa tên, loại và sprite.</td></tr>
-<tr><td>HUD</td><td>Hiển thị tên level, điểm hiện tại, điểm mục tiêu và số lượt còn lại.</td></tr>
-<tr><td>Popup kết quả</td><td>Hiển thị thông báo thắng hoặc thua khi kết thúc màn.</td></tr>
+<tr><th style="width:22%">Nhóm ghép</th><th style="width:28%">Tạo ra</th><th>Tác dụng</th></tr>
+<tr><td>4 viên thẳng hàng</td><td>Đá sọc (line bomb)</td><td>Ghép ngang tạo đá xóa cả cột, ghép dọc tạo đá xóa cả hàng (có thể đảo bằng tùy chọn <code>lineBombPerpendicularToMatch</code>). Một tia sáng chạy dọc đường xóa.</td></tr>
+<tr><td>Hình L, T hoặc dấu +</td><td>Hộp quà nổ (square bomb)</td><td>Nổ vùng 3×3 quanh nó (bán kính chỉnh bằng <code>squareBombRadius</code>).</td></tr>
+<tr><td>5 viên thẳng hàng</td><td>Quả châu cầu vồng (colour bomb)</td><td>Đổi với một viên bất kỳ: xóa mọi viên cùng loại với viên đó trên bảng.</td></tr>
+<tr><td>Khối 2×2</td><td>Bông tuyết (seeker)</td><td>Xóa hình chữ thập quanh nó rồi bay tới một viên ngẫu nhiên và xóa viên đó.</td></tr>
 </table>
-<h2>2.5. Điều khiển</h2>
-<p>Trong scene gameplay, người chơi nhấn chuột lên viên đá, kéo đến ô kế bên rồi thả. Hướng kéo được xác định theo trục có khoảng dịch chuyển lớn hơn. Nếu kéo quá ngắn, lựa chọn bị hủy. Ngưỡng kéo tối thiểu hiện khai báo là 0,35 đơn vị world trong <code>BoardGameplay</code>.</p>
-<h2>2.6. Thiết kế level và dữ liệu mẫu</h2>
-<p>Level được lưu dưới dạng asset <code>LevelScriptableObj</code>. Một số asset đang có trong thư mục <code>Assets/ScriptableObjects/LevelSO</code>:</p>
+<h2>2.5. Combo khi đổi hai đá đặc biệt</h2>
 <table>
-<tr><th>Asset</th><th>Cấu hình đọc được</th><th>Ghi chú</th></tr>
-<tr><td>Test_Level</td><td>10 × 10; 11 lượt; mục tiêu 30.000 điểm</td><td>Cấu hình thử nghiệm trong project.</td></tr>
-<tr><td>GeneratedLv</td><td>10 × 10; 11 lượt; mục tiêu 30.000 điểm</td><td>Cùng tên level hiển thị Test Level theo asset.</td></tr>
-<tr><td>level-2</td><td>5 × 5; 5 lượt; mục tiêu 99.999 điểm</td><td>Asset cấu hình nhỏ, tên hiển thị hiện còn là tên nháp.</td></tr>
+<tr><th style="width:35%">Tổ hợp</th><th>Kết quả</th></tr>
+<tr><td>Sọc + sọc</td><td>Xóa cả hàng và cả cột.</td></tr>
+<tr><td>Sọc + hộp quà</td><td>Xóa 3 hàng và 3 cột.</td></tr>
+<tr><td>Hộp quà + hộp quà</td><td>Nổ vùng 5×5.</td></tr>
+<tr><td>Bông tuyết + bông tuyết</td><td>Phóng 3 bông tuyết.</td></tr>
+<tr><td>Bông tuyết + sọc / hộp quà</td><td>Bông tuyết mang vụ nổ đó tới nơi nó hạ cánh.</td></tr>
+<tr><td>Cầu vồng + đá đặc biệt khác</td><td>Mọi viên cùng màu với viên kia biến thành loại đá đặc biệt đó và cùng nổ.</td></tr>
+<tr><td>Cầu vồng + cầu vồng</td><td>Xóa toàn bộ bảng.</td></tr>
 </table>
-<p>Đây là các giá trị cấu hình được lưu trong project, không phải kết quả cân bằng độ khó. Khi bắt đầu, BoardGenerator sao chép dữ liệu level sang bản runtime để các thay đổi trong khi chơi không trực tiếp sửa asset gốc.</p>
-<h2>2.7. Luồng giao diện (UI/UX)</h2>
-<p>Khi khởi tạo, tên level, mục tiêu, điểm ban đầu và số lượt được đưa lên UI. Khi người chơi ghép đá, điểm và số lượt được cập nhật. Đến khi hết lượt, UI bật popup thắng hoặc thua. Luồng code hiện có cũng có nút retry thông qua <code>GameMaster.OnButtonRetry</code>. Báo cáo không giả định có menu chọn màn hoặc hệ thống tạm dừng nếu không thấy trong phần mã đã kiểm tra.</p>
-<h2>2.8. Hình ảnh và âm thanh</h2>
-<p>Prefab <code>GemPrefab</code> dùng làm mẫu hiển thị đá, còn <code>backgroundCellPrefab</code> dùng cho nền ô. Sprite và tên đá/ô được lấy từ asset dữ liệu. <code>BoardVisual</code> dùng DOTween cho các hiệu ứng; <code>SoundManager</code> quản lý nhạc nền và các hiệu ứng âm thanh.</p>
-
-<div class="pagebreak">
-<h1>PHẦN 3: CẤU TRÚC PROJECT VÀ TÀI NGUYÊN</h1>
-<h2>3.1. Cây thư mục liên quan</h2>
-<table>
-<tr><th>Thư mục</th><th>Nội dung chính</th></tr>
-<tr><td><code>Assets/Scenes</code></td><td><code>Match3Gem.unity</code> và <code>Match3Gem_LevelEditor.unity</code>.</td></tr>
-<tr><td><code>Assets/Scripts</code></td><td>Điều phối game, gameplay, tạo/hiển thị bảng, UI, editor và tiện ích.</td></tr>
-<tr><td><code>Assets/ScriptableObjects</code></td><td>Asset cấu hình level, loại đá và loại ô.</td></tr>
-<tr><td><code>Assets/Prefabs</code></td><td>Prefab viên đá, nền ô và prefab âm thanh.</td></tr>
-<tr><td><code>Assets/Textures</code>, <code>Assets/FX</code>, <code>Assets/SFX</code></td><td>Hình ảnh, hiệu ứng hạt và âm thanh sử dụng trong project.</td></tr>
-<tr><td><code>Assets/Plugins</code></td><td>Thư viện bên ngoài, gồm DOTween và các plugin khác.</td></tr>
-<tr><td><code>Assets/TextMesh Pro</code></td><td>TextMesh Pro cùng các tài nguyên/ví dụ đi kèm package.</td></tr>
-</table>
-<h2>3.2. Scene</h2>
-<p><code>Match3Gem.unity</code> là scene chơi chính. <code>Match3Gem_LevelEditor.unity</code> chứa công cụ chỉnh level. Project còn có scene mẫu của TextMesh Pro và scene recovery do Unity tạo; các scene đó không được xem là scene gameplay chính trong báo cáo này.</p>
-<h2>3.3. Prefab và asset dữ liệu</h2>
+<h2>2.6. Tính điểm</h2>
 <ul>
-<li><code>GemPrefab.prefab</code>: mẫu GameObject hiển thị một viên đá.</li>
-<li><code>backgroundCellPrefab.prefab</code>: mẫu nền ô trên bảng.</li>
-<li><code>LevelScriptableObj</code>: dữ liệu tên level, kích thước, số lượt, mục tiêu điểm, pool đá và danh sách cell.</li>
-<li><code>GemScriptableObj</code>: dữ liệu tên, loại và sprite của một loại đá.</li>
-<li><code>CellScriptableObj</code>: dữ liệu tên, loại và sprite của cell như Normal hoặc Blocked.</li>
+<li>Nhóm ghép: số viên × 600 × hệ số (1 cho nhóm 3; 2 cho nhóm 4; 3 cho nhóm 5 trở lên hoặc hình L/T).</li>
+<li>Viên bị xóa bởi vụ nổ: 300 điểm mỗi viên.</li>
+<li>Chuỗi ghép: mỗi bước chuỗi trong cùng một nước đi cộng thêm 0,5 vào hệ số (×1; ×1,5; ×2 …), tối đa ×3.</li>
+<li>Mỗi nhóm ghép được tính điểm riêng và hiện số điểm nổi tại vị trí của nhóm.</li>
+<li>Màn thưởng: +500 điểm cho mỗi lượt còn lại, cộng điểm từ các đá sọc được kích hoạt.</li>
 </ul>
-<h2>3.4. Các script chính</h2>
+<p class="note"><b>Ví dụ:</b> ghép 3 viên = 3 × 600 × 1 = 1.800 điểm; ghép 4 viên = 4 × 600 × 2 = 4.800 điểm; ghép hình L gồm 5 viên = 5 × 600 × 3 = 9.000 điểm. Hộp quà nổ xóa 8 viên xung quanh = 8 × 300 = 2.400 điểm (kiểm chứng trong Play Mode, Hình 11). Tất cả hệ số nằm trong <code>Match3Config.asset</code>.</p>
+<h2>2.7. Các thành phần của màn chơi</h2>
 <table>
-<tr><th>Script</th><th>Trách nhiệm</th></tr>
-<tr><td><code>GameMaster.cs</code></td><td>Khởi tạo luồng chơi, quản lý state, điểm, lượt, mục tiêu, retry và kết quả màn.</td></tr>
-<tr><td><code>BoardGenerator.cs</code></td><td>Tạo lưới runtime, nạp cell, chọn đá ban đầu, hạn chế match có sẵn và tìm nước đi hợp lệ.</td></tr>
-<tr><td><code>BoardGameplay.cs</code></td><td>Nhận thao tác kéo, đổi đá, quét match, trừ lượt, xóa, xử lý trọng lực, thêm đá và xáo bảng.</td></tr>
-<tr><td><code>BoardVisual.cs</code></td><td>Tạo hình ảnh bảng, đồng bộ sprite và animation với dữ liệu gameplay.</td></tr>
-<tr><td><code>GameUI.cs</code></td><td>Cập nhật chữ trên HUD, bật/tắt popup thắng/thua và phát âm thanh kết quả.</td></tr>
-<tr><td><code>LevelEditorTool.cs</code></td><td>Hiển thị level trong editor; cho phép chọn đá bằng phím 1–6 và đổi loại ô theo thao tác chuột phải.</td></tr>
-<tr><td><code>SoundManager.cs</code></td><td>Phát nhạc và hiệu ứng âm thanh qua AudioSource.</td></tr>
-<tr><td><code>CustomGrid2D.cs</code>, <code>CellData.cs</code></td><td>Hỗ trợ lưới tọa độ và lưu dữ liệu từng ô.</td></tr>
+<tr><th style="width:25%">Thành phần</th><th>Chức năng</th></tr>
+<tr><td>Bảng (Board)</td><td>Lưới có chiều rộng/cao lấy từ asset level, đặt trên một tấm nền tối bo góc để đá và hiệu ứng nổi bật.</td></tr>
+<tr><td>Ô thường / ô bị chặn</td><td>Ô thường chứa đá; ô bị chặn hiển thị như một lỗ trong suốt và không nhận đá.</td></tr>
+<tr><td>Đá thường</td><td>5 loại: Star, Heart, Diamond, Hexa, Circle (asset <code>GemScriptableObj</code>).</td></tr>
+<tr><td>Đá đặc biệt</td><td>Hình phủ lên viên đá gốc: sọc, ruy băng hộp quà, quả châu cầu vồng, bông tuyết.</td></tr>
+<tr><td>HUD</td><td>Số lượt còn lại, điểm hiện tại, điểm mục tiêu, tên level, nút về màn hình chính.</td></tr>
+<tr><td>Banner và popup</td><td>Banner "Target reached!" khi đạt mục tiêu; popup thắng (cúp) với nút Next sang level kế tiếp (hoặc Retry nếu bộ level chỉ có một level); popup thua (trái tim) với nút Retry.</td></tr>
 </table>
+<h2>2.8. Điều khiển</h2>
+<ul>
+<li><b>Kéo:</b> nhấn lên một viên, kéo về phía ô kề rồi thả. Hướng được xác định theo trục có độ dịch lớn hơn; ngưỡng kéo là 0,3 ô (<code>dragThresholdInCells</code>).</li>
+<li><b>Chạm hai lần:</b> chạm một viên (viên đó nảy nhẹ để báo đã chọn), rồi chạm một viên kề bên để đổi chỗ (<code>allowTapToSwap</code>).</li>
+<li>Nhấn vào nút giao diện không bao giờ tác động tới bảng.</li>
+<li>Gợi ý xuất hiện sau 6 giây không thao tác (<code>hintDelay</code>, đặt 0 để tắt).</li>
+</ul>
+<h2>2.9. Bộ level</h2>
+<p>Level được lưu dạng asset <code>LevelScriptableObj</code> trong <code>Assets/ScriptableObjects/LevelSO</code>. Danh sách <b>Levels</b> trên "--- GameMaster" quy định thứ tự chơi: thắng một level thì sang level kế tiếp, hết level cuối thì quay lại level đầu. Nếu danh sách trống hoặc chỉ có một level, game chơi đúng một level như trước. Vị trí hiện tại được lưu (<code>Match3_LevelIndex</code>), nên mở lại game sẽ tiếp tục ở level đang chơi.</p>
+<table>
+<tr><th style="width:6%">#</th><th style="width:24%">Asset</th><th style="width:24%">Cấu hình</th><th>Ý tưởng thiết kế</th></tr>
+<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 lượt; mục tiêu 8.000; 4 loại đá</td><td>Màn khởi động: bảng mở, chỉ 4 loại đá nên dễ ghép; một đá sọc đặt sẵn ở giữa để người chơi thấy tác dụng của đá đặc biệt.</td></tr>
+<tr><td>2</td><td>level-2</td><td>5 × 5; 5 lượt; mục tiêu 10.000; ô giữa bị chặn</td><td>Level gốc của project, bố cục đá cố định.</td></tr>
+<tr><td>3</td><td>Level_03_ChristmasTree</td><td>7 × 9; 20 lượt; mục tiêu 20.000; 5 loại đá</td><td>Bảng hình cây thông (các tầng lá và thân cây tạo bằng ô bị chặn); quả châu cầu vồng là ngôi sao trên đỉnh.</td></tr>
+<tr><td>4</td><td>Level_04_SnowWreath</td><td>8 × 8; 22 lượt; mục tiêu 30.000; 5 loại đá</td><td>Vòng hoa: bo 4 góc, lỗ 2×2 ở giữa, 4 bông tuyết (seeker) đặt sẵn.</td></tr>
+</table>
+<p>Bảng có hình dạng và đá đặc biệt đặt sẵn là hai kỹ thuật thiết kế level phổ biến của thể loại match-3. Số lượt và điểm mục tiêu là giá trị khởi đầu, <b>chưa được cân bằng bằng playtest</b>. Khi bắt đầu, <code>BoardGenerator</code> sao chép level sang bản runtime để việc chơi không sửa asset gốc; ô "random" nhận một viên ngẫu nhiên mỗi lần chơi, ô có đá cố định giữ nguyên.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/level3_tree.jpg" alt="Level 3"><div class="caption">Hình 1. Level 3 - Cây thông</div></td>
+<td><img src="Docs/report-images/level4_wreath.jpg" alt="Level 4"><div class="caption">Hình 2. Level 4 - Vòng hoa tuyết</div></td>
+<td><img src="Docs/report-images/level_editor.jpg" alt="Level editor"><div class="caption">Hình 3. Công cụ chỉnh level</div></td></tr>
+</table>
+</div>
 
 <div class="pagebreak">
-<h1>PHẦN 4: KIẾN TRÚC VÀ HIỆN THỰC HÓA</h1>
-<h2>4.1. Kiến trúc tổng thể</h2>
-<p>Logic được chia theo trách nhiệm: <code>GameMaster</code> điều phối; <code>BoardGenerator</code> và <code>CellData</code> giữ/tạo trạng thái logic; <code>BoardGameplay</code> xử lý luật và tương tác; <code>BoardVisual</code> trình bày hình ảnh; <code>GameUI</code> trình bày thông tin. Cách tách này giúp phần kiểm tra match không phải tự quản lý toàn bộ sprite, còn phần animation không quyết định điều kiện thắng.</p>
-<table>
-<tr><th>Luồng dữ liệu</th><th>Ý nghĩa</th></tr>
-<tr><td>Level asset → BoardGenerator</td><td>Đọc cấu hình, tạo bản runtime và khởi tạo bảng.</td></tr>
-<tr><td>BoardGameplay → BoardGenerator</td><td>Đọc và cập nhật viên đá ở các tọa độ.</td></tr>
-<tr><td>BoardGameplay → BoardVisual</td><td>Yêu cầu chạy animation đổi, xóa, rơi, bổ sung hoặc xáo bảng.</td></tr>
-<tr><td>BoardGameplay → GameMaster → GameUI</td><td>Báo số viên đã xóa, cập nhật điểm/lượt và kiểm tra kết quả.</td></tr>
+<h1>PHẦN 3: GIAO DIỆN, HÌNH ẢNH VÀ ÂM THANH</h1>
+<h2>3.1. Luồng màn hình</h2>
+<p>Game mở vào <b>màn hình chính</b> (tab Trang chủ). Nhấn nút "LEVEL 1" (tên level đang chơi) để menu mờ dần và bảng chơi được dựng lên theo từng làn sóng. Trong màn chơi, nút hình ngôi nhà đưa người chơi về màn hình chính. Khi kết thúc màn, popup thắng/thua hiện ra: nút Next trên popup thắng gỡ bảng, camera lướt nhẹ tới kích thước bảng mới và dựng level kế tiếp; nút Retry trên popup thua dựng lại level đó. Mọi chuyển cảnh dùng CanvasGroup và tween có easing (ví dụ menu hiện dần trong khoảng 0,34 giây).</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/home.jpg" alt="Màn hình chính"><div class="caption">Hình 4. Màn hình chính</div></td>
+<td><img src="Docs/report-images/shop.jpg" alt="Cửa hàng"><div class="caption">Hình 5. Cửa hàng (mẫu)</div></td>
+<td><img src="Docs/report-images/leaderboard.jpg" alt="Bảng xếp hạng"><div class="caption">Hình 6. Bảng xếp hạng</div></td></tr>
 </table>
-<h2>4.2. Khởi tạo màn chơi</h2>
-<ol>
-<li><code>GameMaster.Start</code> đặt trạng thái Busy, khởi chạy nhạc và bắt đầu coroutine khởi tạo.</li>
-<li><code>BoardGenerator.Init</code> nhận level đang chọn. Level được sao chép sang ScriptableObject runtime; dữ liệu cell được sao chép để tránh chỉnh trực tiếp asset gốc.</li>
-<li>Lưới logic được tạo theo chiều rộng/cao. Các ô trống được bổ sung dữ liệu; ô bị chặn không nhận đá.</li>
-<li>Đá ngẫu nhiên được chọn theo hướng tránh tạo ngay ba viên giống nhau liền kề khi có thể. Generator lặp lại việc tạo bảng nếu chưa tìm thấy nước đi hợp lệ.</li>
-<li><code>BoardVisual.Init</code> tạo sprite nền và đá theo dữ liệu; sau animation khởi tạo, state chuyển sang PlayerMove.</li>
-<li>GameMaster nạp điểm ban đầu bằng 0, số lượt, tên level và mục tiêu lên UI.</li>
-</ol>
-<h2>4.3. Nhận thao tác và hoán đổi</h2>
-<p><code>BoardGameplay.Update</code> chỉ đọc input khi GameMaster đang ở trạng thái PlayerMove. Khi nhấn chuột, vị trí chuột được đổi sang tọa độ bảng để tìm ô. Khi thả, code chọn hướng ngang/dọc dựa vào độ kéo, tìm ô liền kề và loại bỏ các vị trí không hợp lệ.</p>
-<p>Hai sprite được animation đổi chỗ trước; sau đó dữ liệu hai viên trong cell được hoán đổi và bảng được quét. Nếu không có match, dữ liệu và hình ảnh được trả về như cũ. Nếu có match, game trừ lượt và chuyển sang xử lý nhóm ghép.</p>
-<h2>4.4. Quét và xóa nhóm ghép</h2>
-<p>Với mỗi ô có đá, hàm tìm match kiểm tra các ô liên tiếp cùng loại theo hai hướng ngang và dọc. Nhóm từ ba viên trở lên được đưa vào danh sách xóa; danh sách loại bỏ các ô trùng để một ô không bị tính lặp. Sau đó điểm được cộng, hiệu ứng xóa chạy và dữ liệu đá tại các cell được đặt về rỗng.</p>
-<h2>4.5. Rơi, bổ sung và chuỗi ghép</h2>
-<p>Sau khi xóa, các viên còn lại được xử lý theo cột để lấp khoảng trống phía dưới. Các vị trí trống phía trên được bổ sung bằng đá trong pool của level. Game quét lại bảng; nếu phát hiện match tự phát, tiếp tục cộng điểm, xóa, làm rơi và bổ sung. Vòng lặp kết thúc khi không còn nhóm ghép.</p>
-<h2>4.6. Điểm, lượt và trạng thái</h2>
+<h2>3.2. Màn hình chính</h2>
+<ul>
+<li><b>Thanh trên:</b> ô xu ("140") và ô tim ("5", "Full") là số liệu mẫu cố định; chạm vào một trong hai sẽ mở tab Cửa hàng. Nút bánh răng màu đỏ mở bảng Cài đặt.</li>
+<li><b>Giữa màn hình:</b> logo MerryXmatch-3 bồng bềnh chậm và nút xanh "LEVEL 1" (chữ lấy từ tên level đang chơi trong bộ level).</li>
+<li><b>Thanh tab dưới cùng</b> theo thứ tự: Thành tựu (khóa) → Cửa hàng → Trang chủ → Xếp hạng → Thử thách (khóa). Chạm một tab làm nội dung giữa trượt sang trái hoặc phải tùy vị trí, nền giữ nguyên. Một ô đỏ trượt tới dưới tab được chọn; biểu tượng tab đó phóng to, nhô lên và hiện tên.</li>
+<li><b>Tab khóa:</b> có ổ khóa ở phía trên giữa; chạm vào thì biểu tượng lắc nhẹ và dòng chữ "Coming soon" bay lên rồi mờ dần, luôn nằm trong màn hình.</li>
+</ul>
+<h2>3.3. Cửa hàng (mẫu)</h2>
+<p>Ba thẻ gói: 3 tim, 5 tim, tim không giới hạn trong 1 giờ, mỗi thẻ có nút giá bằng xu. Nhấn nút có phản hồi (nảy, tiếng click) nhưng không mua gì. Các thẻ hiện dần khi mở tab.</p>
+<h2>3.4. Bảng xếp hạng</h2>
+<p>Danh sách 10 người chơi giả (có thể sửa trong Inspector của <code>LeaderboardPage</code>) cộng với dòng của người chơi, dùng <b>điểm cao nhất thật</b> của level, được lưu vào PlayerPrefs khi màn kết thúc (thắng hoặc thua). Danh sách được sắp xếp lại; dòng người chơi được tô vàng; top 3 có huy chương vàng, bạc, đồng. Khi chưa chơi lần nào, dòng người chơi ghi "Play to set a score!".</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/settings.jpg" alt="Cài đặt"><div class="caption">Hình 7. Bảng cài đặt</div></td>
+<td><img src="Docs/report-images/specials.jpg" alt="Đá đặc biệt"><div class="caption">Hình 8. Màn chơi với đủ 4 loại đá đặc biệt</div></td>
+<td><img src="Docs/report-images/win_popup.jpg" alt="Popup thắng"><div class="caption">Hình 9. Popup thắng</div></td></tr>
+</table>
+<h2>3.5. Cài đặt</h2>
+<p>Ba công tắc: Nhạc, Âm thanh, Rung. Tất cả đều hoạt động và được lưu: tắt nhạc làm nhạc nhỏ dần về 0; tắt âm thanh tắt hiệu ứng âm; rung chỉ chạy trên điện thoại (khi có vụ nổ lớn và khi thắng). Khi bảng cài đặt mở, tuyết trên menu mờ đi để bảng dễ đọc.</p>
+<h2>3.6. Bộ giao diện chủ đề Giáng sinh</h2>
+<ul>
+<li>Thiết kế trong Figma (trang "UI Kit"): 12 biểu tượng (xu, tim, bánh răng, nhà bánh gừng, hộp quà, cúp, huy chương ngôi sao, kẹo gậy, ổ khóa, nốt nhạc, chuông, điện thoại bông tuyết) và 24 khung: nút xanh/đỏ/vàng, ô đếm, bảng sáng/tối, dòng xếp hạng, thanh tab, ô tab chọn, công tắc, nút đóng, dấu cộng, ruy băng tiêu đề, 3 huy chương, khung avatar, lớp tuyết phủ, 3 gói tim. Tất cả được xuất PNG từ Figma vào <code>Assets/Textures/UI/{Icons,Frames,Shop}</code>; các khung dùng 9-slice.</li>
+<li><b>Font:</b> Lilita One (giấy phép SIL Open Font License) dạng TMP font asset, với material có viền tối và bóng mềm để chữ đọc rõ trên mọi nền. Chữ trên nền kem dùng màu đỏ đậm.</li>
+<li>HUD, nút về nhà, popup thắng/thua (ruy băng tiêu đề, cúp / trái tim, nút Retry xanh) đều dùng chung bộ giao diện. Mọi nút có hiệu ứng nhấn nảy nhẹ (<code>UIButtonFeel</code>).</li>
+</ul>
+<h2>3.7. Logo, hình nền và bảng chơi</h2>
+<ul>
+<li><b>Logo "MerryXmatch-3"</b> thiết kế trong Figma: chữ "Merry" vàng nghiêng, "Xmatch-3" đỏ kẹo với chữ X xanh và "-3" vàng, nhành ô rô, lấp lánh và bông tuyết; xuất PNG trong suốt ra <code>Assets/Textures/Logo/logo_merryxmatch3.png</code>.</li>
+<li><b>Nền đêm Giáng sinh:</b> dải màu trời đêm → chàm → ánh ấm, dải đèn trang trí mờ ở dưới, hoa văn bông tuyết mờ 35%. Màn hình chính dùng cùng phong cách.</li>
+<li><b>Bảng dễ nhìn:</b> ô màu xanh navy kiểu bàn cờ, tấm nền tối có viền sương, ô bị chặn là lỗ trong suốt. Màu sắc chỉnh trong <code>Match3VfxConfig</code>.</li>
+<li><b>Tuyết rơi:</b> tuyết nền nhẹ (~4,5 bông/giây) sau bảng; tuyết trên menu lớn và sáng hơn, mờ dần khi bắt đầu chơi để không che bảng.</li>
+</ul>
+<h2>3.8. Hiệu ứng (VFX)</h2>
+<p>Hiệu ứng được dựng ngay trong Unity: quầng sáng cộng màu, chớp trắng ngắn, sóng xung kích lan ra, mảnh vỡ cùng màu đá rơi theo trọng lực và xoay, tia lấp lánh khi tạo đá đặc biệt, một vệt sáng chạy dọc đường nổ của đá sọc, pha tích năng lượng (phồng, sáng lên, rung) trước khi đá đặc biệt nổ, số điểm bay lên và một cú rung camera nhẹ cho vụ nổ lớn (<code>cameraShake</code>, đặt 0 để tắt). Mỗi hiệu ứng là một prefab trong <code>Assets/FX/Prefabs/Match3</code>, thời gian và màu chỉnh qua component <code>FxPlayer</code>.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/charge.jpg" alt="Tích năng lượng"><div class="caption">Hình 10. Hộp quà tích năng lượng trước khi nổ</div></td>
+<td><img src="Docs/report-images/blast.jpg" alt="Vụ nổ"><div class="caption">Hình 11. Vụ nổ 3×3: chớp sáng, mảnh vỡ, +2.400 điểm</div></td>
+<td></td></tr>
+</table>
+<p class="small">Hình 10 và 11 được chụp ở tốc độ 0,2× trong Play Mode.</p>
+<h2>3.9. Chuyển tiếp mượt</h2>
+<p>Mọi thay đổi hiển thị đều có easing bằng DOTween, không có gì bật lên hay biến mất đột ngột: chuyển menu ↔ màn chơi (fade CanvasGroup), popup, banner, dựng và gỡ bảng theo làn sóng, đổi chỗ, hợp nhất thành đá đặc biệt, xóa đá (nén, thu nhỏ, mờ), rơi có nhún khi chạm đất, bổ sung, xáo bảng, camera lướt khi chuyển level, điểm đếm tăng dần và nhạc tăng/giảm dần.</p>
+<h2>3.10. Âm thanh</h2>
+<p>16 nhóm hiệu ứng âm thanh, mỗi nhóm 3-4 phiên bản, chủ đề Giáng sinh (hộp nhạc, celesta, chuông xe trượt, tuyết mềm): chọn, đổi chỗ, đổi lại, ghép, tạo đá đặc biệt, nổ hàng, nổ hộp quà, nổ cầu vồng, bông tuyết bay, combo, đạt mục tiêu, thắng, thua, nút, đá xuất hiện, bảng trượt. Ngoài ra có 2 bản nhạc nền êm dịu dài 120 giây, lặp liền mạch. Tất cả đã được cắt, cân bằng âm lượng và chuyển sang OGG. Mỗi âm thanh có thể đổi phiên bản, âm lượng, độ lệch cao độ trong <code>Match3AudioConfig</code>. Chi tiết trong <code>Audio-work/SOUND.md</code>.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PHẦN 4: CẤU TRÚC PROJECT VÀ TÀI NGUYÊN</h1>
+<h2>4.1. Cây thư mục</h2>
 <table>
-<tr><th>State</th><th>Ý nghĩa</th></tr>
-<tr><td><code>Busy</code></td><td>Game đang khởi tạo hoặc chạy logic/animation; khóa input.</td></tr>
+<tr><th style="width:34%">Thư mục</th><th>Nội dung chính</th></tr>
+<tr><td><code>Assets/Scenes</code></td><td><code>Match3Gem.unity</code> (game) và <code>Match3Gem_LevelEditor.unity</code> (chỉnh level).</td></tr>
+<tr><td><code>Assets/Scripts</code></td><td>Điều phối game, gameplay, giao diện, hiệu ứng, công cụ editor và tiện ích.</td></tr>
+<tr><td><code>Assets/ScriptableObjects</code></td><td>Level, loại đá, loại ô; <code>Config/</code> chứa 3 file cấu hình.</td></tr>
+<tr><td><code>Assets/Prefabs</code>, <code>Assets/FX/Prefabs/Match3</code></td><td>Prefab viên đá (<code>GemPrefab</code>), nền ô, âm thanh và các hiệu ứng.</td></tr>
+<tr><td><code>Assets/Textures/UI</code>, <code>/Logo</code>, <code>/XmasFX</code></td><td>Bộ giao diện Figma, logo, texture hiệu ứng, hình đá đặc biệt, nền.</td></tr>
+<tr><td><code>Assets/Fonts</code></td><td>Lilita One, TMP font asset, material viền.</td></tr>
+<tr><td><code>Assets/SFX/Xmas</code>, <code>Assets/SFX/Music</code></td><td>Hiệu ứng âm thanh và nhạc nền Giáng sinh.</td></tr>
+<tr><td><code>Assets/Plugins</code></td><td>DOTween (Demigiant), Odin (Sirenix) và các plugin khác có sẵn trong project.</td></tr>
+<tr><td><code>Tools/</code></td><td>Script Python vẽ texture; <code>Tools/qa/</code> script kiểm thử trong Play Mode.</td></tr>
+<tr><td><code>Audio-work/</code></td><td>Danh sách âm thanh, prompt và ghi chú âm thanh.</td></tr>
+<tr><td><code>Docs/report-images/</code></td><td>Ảnh chụp màn hình dùng trong báo cáo này.</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Ghi chú kỹ thuật chi tiết về các thay đổi (tiếng Anh).</td></tr>
+</table>
+<h2>4.2. File cấu hình (chỉnh trong Inspector, không cần sửa mã)</h2>
+<table>
+<tr><th style="width:34%">Asset</th><th>Nội dung</th></tr>
+<tr><td><code>Config/Match3Config.asset</code></td><td>Điểm, hệ số, chuỗi ghép, luật đá đặc biệt, luật thắng và màn thưởng, gợi ý, chạm để đổi, ngưỡng kéo, mọi thời gian animation.</td></tr>
+<tr><td><code>Config/Match3VfxConfig.asset</code></td><td>Hình các đá đặc biệt, các prefab hiệu ứng, màu nhuộm theo loại đá, màu bảng, rung camera.</td></tr>
+<tr><td><code>Config/Match3AudioConfig.asset</code></td><td>Mỗi âm thanh (nhiều clip, âm lượng, độ lệch cao độ), nhạc nền và âm lượng.</td></tr>
+<tr><td><code>LevelSO/*.asset</code></td><td>Kích thước, số lượt, điểm mục tiêu, danh sách đá, loại từng ô, đá cố định và đá đặc biệt đặt sẵn.</td></tr>
+<tr><td>"--- GameMaster" (scene)</td><td>Danh sách <b>Levels</b> (thứ tự chơi, lặp lại), chữ của nút Next, thời gian camera chuyển level.</td></tr>
+</table>
+<h2>4.3. Các script chính</h2>
+<table>
+<tr><th style="width:34%">Script</th><th>Trách nhiệm</th></tr>
+<tr><td><code>GameMaster.cs</code></td><td>Luồng game: menu, điểm, lượt, thắng / màn thưởng / thua, retry và sang level sau, bộ level, nhạc, lưu điểm cao nhất.</td></tr>
+<tr><td><code>-Board Management/BoardGameplay.cs</code></td><td>Luật: nhận thao tác, nhận diện hình dạng nhóm ghép, đá đặc biệt, combo, các đợt nổ, trọng lực, xáo bảng, gợi ý, màn thưởng.</td></tr>
+<tr><td><code>-Board Management/BoardVisual.cs</code></td><td>Mọi thứ vẽ trên bảng: tween, hiệu ứng, tấm nền bảng.</td></tr>
+<tr><td><code>-Board Management/BoardGenerator.cs</code></td><td>Bản runtime của level, sinh bảng, tra cứu ô O(1), tìm nước đi khả thi.</td></tr>
+<tr><td><code>-Board Management/Match3Types.cs</code></td><td>Kiểu dữ liệu <code>MatchGroup</code>, <code>Activation</code>, <code>BlastKind</code>.</td></tr>
+<tr><td><code>GameUI.cs</code></td><td>HUD, menu, popup (kể cả chữ Next / Retry), banner (fade CanvasGroup), tuyết menu.</td></tr>
+<tr><td><code>-UI/HomeScreen.cs</code>, <code>TabButton.cs</code></td><td>Thanh tab, trượt trang, ô chọn tab, tab khóa.</td></tr>
+<tr><td><code>-UI/ShopPage.cs</code>, <code>LeaderboardPage.cs</code>, <code>SettingsPanel.cs</code>, <code>XmasToggle.cs</code></td><td>Cửa hàng mẫu, bảng xếp hạng, cài đặt và công tắc.</td></tr>
+<tr><td><code>-UI/PlayerProgress.cs</code></td><td>Lưu/đọc điểm cao nhất, vị trí level hiện tại, trạng thái rung; gọi rung trên điện thoại.</td></tr>
+<tr><td><code>-UI/FloatingText.cs</code>, <code>UIButtonFeel.cs</code></td><td>Chữ bay "Coming soon"; hiệu ứng nhấn nút.</td></tr>
+<tr><td><code>-VFX/GemView.cs</code>, <code>FxPlayer.cs</code>, <code>ScorePopup.cs</code>, <code>SnowfallEffect.cs</code></td><td>Hình một viên đá; trình phát prefab hiệu ứng; số điểm bay; tuyết rơi.</td></tr>
+<tr><td><code>-Utils/SoundManager.cs</code></td><td>Phát âm thanh, nhạc có fade, lưu trạng thái tắt/bật.</td></tr>
+<tr><td><code>Editor/Match3XmasSetup.cs</code>, <code>Editor/Match3HomeUISetup.cs</code></td><td>Menu <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> và <b>Build Home UI</b>.</td></tr>
+<tr><td><code>Editor/Match3ExampleLevels.cs</code></td><td>Menu <b>Tools &gt; Match3 &gt; Create Example Levels</b>: tạo các level mẫu từ sơ đồ dạng chữ.</td></tr>
+<tr><td><code>LevelEditorTool.cs</code></td><td>Công cụ chỉnh level (scene <code>Match3Gem_LevelEditor</code>): vẽ đá, đá đặc biệt, loại ô; chuyển giữa các level.</td></tr>
+</table>
+</div>
+
+<div class="pagebreak">
+<h1>PHẦN 5: KIẾN TRÚC VÀ HIỆN THỰC HÓA</h1>
+<h2>5.1. Kiến trúc tổng thể</h2>
+<p>Mã được chia theo trách nhiệm: <code>GameMaster</code> điều phối; <code>BoardGenerator</code> và <code>CellData</code> giữ trạng thái logic của bảng; <code>BoardGameplay</code> xử lý luật; <code>BoardVisual</code>, <code>GemView</code>, <code>FxPlayer</code> trình bày hình ảnh; <code>GameUI</code> và các script trong <code>-UI</code> trình bày giao diện. Luật không tự vẽ, phần vẽ không quyết định luật. Mọi con số nằm trong các file cấu hình ScriptableObject.</p>
+<table>
+<tr><th style="width:38%">Luồng dữ liệu</th><th>Ý nghĩa</th></tr>
+<tr><td>Level asset → BoardGenerator</td><td>Đọc cấu hình, tạo bản runtime, sinh bảng.</td></tr>
+<tr><td>BoardGameplay ↔ BoardGenerator</td><td>Đọc/ghi đá và loại đặc biệt ở từng ô.</td></tr>
+<tr><td>BoardGameplay → BoardVisual</td><td>Yêu cầu animation đổi chỗ, hợp nhất, nổ, rơi, bổ sung, xáo bảng, gợi ý.</td></tr>
+<tr><td>BoardGameplay → GameMaster → GameUI</td><td>Cộng điểm, trừ lượt, kiểm tra thắng/thua, bật popup.</td></tr>
+<tr><td>GameMaster → PlayerProgress → LeaderboardPage</td><td>Lưu điểm cao nhất và vị trí trong bộ level; bảng xếp hạng đọc điểm của level đang chơi.</td></tr>
+</table>
+<h2>5.2. Khởi tạo màn chơi</h2>
+<ol>
+<li><code>GameMaster</code> nạp cấu hình, chọn level hiện tại trong bộ level, tăng sức chứa tween của DOTween (combo lớn chạy hàng trăm tween), phát nhạc và hiện màn hình chính.</li>
+<li>Khi bấm chơi, <code>BoardGenerator.Init</code> sao chép level sang bản runtime và tạo mảng <code>CellData[,]</code> để tra cứu ô trong O(1).</li>
+<li>Ô random nhận đá được chọn sao cho không có sẵn hàng 3 hay khối 2×2; đá cố định và đá đặc biệt đặt sẵn được giữ nguyên. Nếu bảng sinh ra không có nước đi, generator sinh lại với lựa chọn ngẫu nhiên mới.</li>
+<li><code>BoardVisual</code> dựng tấm nền, ô và đá theo làn sóng; sau đó trạng thái chuyển sang PlayerMove.</li>
+</ol>
+<h2>5.3. Nhận thao tác và đổi chỗ</h2>
+<p><code>BoardGameplay.Update</code> chỉ đọc input khi trạng thái là PlayerMove và con trỏ không nằm trên nút giao diện. Thao tác kéo được đổi thành hướng theo ngưỡng tính bằng ô; thao tác chạm-chạm được nhận diện khi viên thứ hai kề viên đã chọn. Sau khi đổi chỗ:</p>
+<ul>
+<li>Nếu cả hai viên là đá đặc biệt → chạy combo (<code>IESwapCombo</code>).</li>
+<li>Nếu một viên là đá đặc biệt và <code>swapFiresSpecials</code> bật → đá đó kích hoạt tại ô nó vừa tới; nhóm ghép do viên kia tạo ra được xử lý sau vụ nổ và lượt bổ sung.</li>
+<li>Nếu có nhóm ghép → xử lý nhóm ghép; nếu không → đổi lại, không mất lượt.</li>
+</ul>
+<h2>5.4. Nhận diện nhóm ghép và chọn đá đặc biệt</h2>
+<ol>
+<li>Quét mọi hàng ngang và hàng dọc để tìm các đoạn liên tiếp cùng loại dài từ 3 trở lên; quét mọi khối 2×2.</li>
+<li>Gộp các hình có chung ô bằng cấu trúc <b>union-find</b> (hợp nhất tập rời rạc). Ví dụ hàng ngang và hàng dọc cắt nhau tạo thành một nhóm hình L/T.</li>
+<li>Chọn loại đá đặc biệt theo thứ tự ưu tiên: đoạn dài nhất ≥ 5 → cầu vồng; có cả ngang và dọc → hộp quà; đoạn dài nhất = 4 → đá sọc; chỉ có khối 2×2 → bông tuyết.</li>
+<li>Chọn ô "trụ" để đặt đá đặc biệt: ưu tiên ô người chơi vừa kéo tới, sau đó ô giao nhau của hình L/T, rồi ô giữa đoạn dài nhất; bỏ qua ô đã có đá đặc biệt.</li>
+<li>Tính điểm riêng từng nhóm theo hệ số hình dạng và hệ số chuỗi ghép.</li>
+</ol>
+<h2>5.5. Kích hoạt theo đợt và phản ứng dây chuyền</h2>
+<p><code>IEProcessActivations</code> xử lý một danh sách kích hoạt (<code>Activation</code>: loại nổ, ô gốc, màu) theo từng đợt. Ở mỗi đợt, các đá đặc biệt chạy pha tích năng lượng, tính tập ô bị xóa kèm độ trễ theo khoảng cách (để vụ nổ lan dần), cộng điểm 300/viên, chạy hiệu ứng. Đá đặc biệt nằm trong vùng nổ chưa được kích hoạt sẽ được đưa vào đợt sau. Vòng lặp dừng khi không còn kích hoạt mới; khi đó bảng mới rơi và bổ sung.</p>
+<h2>5.6. Trọng lực, bổ sung và chuỗi ghép</h2>
+<p><code>IECollapse</code> xử lý theo cột: đá rơi xuống lấp ô trống (bỏ qua ô bị chặn), đá mới xuất hiện ngay trên ô mở cao nhất của cột, nên trên bảng có hình dạng chúng không bay ngang qua các hàng bị chặn phía trên (ví dụ ngọn cây thông). Thời gian rơi tỉ lệ với quãng đường (<code>fallSpeed</code>, ô/giây) và có nhún khi chạm đất. Sau đó bảng được quét lại; nhóm mới được xử lý với chỉ số chuỗi tăng thêm 1, cho tới khi bảng đứng yên.</p>
+<h2>5.7. Điểm, lượt, trạng thái và kết thúc màn</h2>
+<table>
+<tr><th style="width:20%">State</th><th>Ý nghĩa</th></tr>
+<tr><td><code>Busy</code></td><td>Đang khởi tạo hoặc chạy logic/animation; khóa input.</td></tr>
 <tr><td><code>PlayerMove</code></td><td>Bảng đã ổn định; người chơi được thao tác.</td></tr>
-<tr><td><code>GameOver</code></td><td>Màn đã kết thúc; không nhận lượt chơi mới.</td></tr>
+<tr><td><code>GameOver</code></td><td>Màn đã kết thúc.</td></tr>
 </table>
-<p><code>GameMaster.AddScore</code> nhận số viên bị xóa, tính điểm theo hệ số nhóm ghép rồi cập nhật HUD. Khi lượt bằng 0, coroutine chờ game trở lại PlayerMove rồi so sánh điểm hiện tại với mục tiêu để bật popup thắng hoặc thua. Điều này giúp tránh kết luận giữa lúc chuỗi animation còn đang chạy.</p>
-<h2>4.7. Hình ảnh, âm thanh và level editor</h2>
-<p><code>BoardVisual</code> quản lý các đối tượng hiển thị và dùng DOTween cho chuyển động, fade và scale. <code>SoundManager</code> tạo/phát AudioSource cho nhạc nền và hiệu ứng. <code>LevelEditorTool</code> là công cụ trong Unity để trực quan chỉnh cell và loại đá của asset level; nó không phải luật chơi ở runtime.</p>
+<p>Sau mỗi nước đi, <code>GameMaster.OnTurnResolved</code> kiểm tra: đạt mục tiêu → banner "Target reached!", màn thưởng (<code>IEPlayFinale</code>: tối đa 12 viên biến thành đá sọc và nổ, +500 mỗi lượt còn lại), lưu điểm cao nhất, popup thắng; hết lượt mà chưa đạt → lưu điểm, popup thua. Mỗi lần chơi có một mã phiên: khi bấm Retry hoặc Next, các coroutine cũ bị dừng và popup của phiên cũ không thể xuất hiện muộn.</p>
+<h2>5.8. Gợi ý và xáo bảng</h2>
+<p><code>BoardGenerator.FindPossibleMove</code> thử từng cặp ô kề nhau (kể cả đổi đá đặc biệt) để tìm một nước đi hợp lệ. Gợi ý dùng kết quả này sau thời gian chờ; nếu không còn nước đi, bảng được xáo trộn (đảm bảo không có nhóm ghép sẵn và có nước đi) với animation xáo.</p>
+<h2>5.9. Lớp hình ảnh</h2>
+<p><code>GemView</code> quản lý hình một viên: sprite gốc, lớp phủ đá đặc biệt, khung chọn, pha tích năng lượng, hiệu ứng xóa. <code>FxPlayer</code> là trình phát chung cho prefab hiệu ứng (độ trễ, fade, scale, màu nhuộm theo loại đá). Các hạt hiệu ứng được hủy sau khi chạy xong để không tích tụ. Do project dùng không gian màu Linear, các material hạt dùng màu nhuộm 0,7354 để không bị tối.</p>
+<h2>5.10. Màn hình chính</h2>
+<ul>
+<li><b>Trượt trang:</b> trang thứ <i>i</i> đặt ở anchor (i,0)-(i+1,1) trong một vùng nội dung; khi chọn tab, vùng nội dung tween tới vị trí −i × chiều rộng khung nhìn. Ô đỏ dưới tab tween anchor tới tab được chọn.</li>
+<li><b>Tab khóa:</b> <code>TabButton.Nudge</code> lắc biểu tượng; <code>FloatingText.Spawn</code> tạo chữ bay, kẹp vị trí trong màn hình.</li>
+<li><b>Bảng xếp hạng:</b> gộp danh sách giả với điểm thật từ <code>PlayerProgress</code> (khóa <code>Match3_Best_&lt;tên level&gt;</code>), sắp xếp giảm dần, tái sử dụng các dòng giao diện.</li>
+<li><b>Cài đặt:</b> <code>XmasToggle</code> chuyển màu nền và trượt núm; trạng thái lưu vào <code>Match3_MusicOn</code>, <code>Match3_SoundOn</code>, <code>Match3_VibrationOn</code>.</li>
+</ul>
+<h2>5.11. Bộ level và chuyển level</h2>
+<ul>
+<li><code>GameMaster.SelectLevel(i)</code> chọn level thứ <i>i mod n</i> trong danh sách; khi danh sách trống thì dùng trường <code>m_selectedLevel</code> như trước.</li>
+<li>Khi thắng (và bộ level có từ 2 level), vị trí level kế tiếp được lưu ngay vào PlayerPrefs, nút trên popup thắng đổi thành "Next" (<code>GameUI.SetWinButtonText</code>).</li>
+<li>Nhấn Next: gỡ bảng cũ theo làn sóng, chọn level mới, cập nhật chữ trên nút màn hình chính, camera tween vị trí và kích thước (<code>DOMove</code>, <code>DOOrthoSize</code>, 0,6 giây) cho vừa bảng mới, tuyết nền tự theo camera, rồi dựng bảng mới.</li>
+<li>Đá đặc biệt đặt sẵn trong level được hiện ngay khi dựng bảng: hiệu ứng "thở" của lớp phủ đá đặc biệt tạm dừng trong lúc viên đá hiện dần, rồi chạy lại khi viên đá đã hiện xong.</li>
+</ul>
+<h2>5.12. Công cụ editor</h2>
+<ul>
+<li><b>Tools &gt; Match3 &gt; Setup Xmas Polish:</b> tạo những gì còn thiếu (file cấu hình, material, prefab hiệu ứng, prefab đá, tuyết, banner, nền, logo) và chỉ điền vào ô còn trống, nên không ghi đè chỉnh sửa của người dùng.</li>
+<li><b>Tools &gt; Match3 &gt; Build Home UI:</b> dựng màn hình chính, áp bộ giao diện và font cho HUD/popup; chỉ dựng phần còn thiếu (xóa "BottomBar" dưới MainMenuRoot để dựng lại).</li>
+<li><b>Tools &gt; Match3 &gt; Create Example Levels:</b> tạo các level mẫu từ sơ đồ dạng chữ trong <code>Match3ExampleLevels.cs</code> (mỗi dòng một hàng bảng: <code>.</code> đá ngẫu nhiên, <code>#</code> ô chặn, chữ cái là đá cố định, hậu tố là đá đặc biệt); chỉ tạo asset chưa có và điền danh sách Levels nếu đang trống.</li>
+<li><b>LevelEditorTool</b> (scene <code>Match3Gem_LevelEditor</code>, chạy trong Play Mode): vẽ đá, đá đặc biệt và loại ô bằng phím và chuột; điền nhanh cả bảng; tải lại khi đổi kích thước; chuyển qua lại các level trong danh sách; hiển thị bảng giống màu trong game và lưu asset khi chuyển level hoặc dừng Play Mode. Chi tiết phím ở mục 7.4.</li>
+</ul>
+</div>
 
 <div class="pagebreak">
-<h1>PHẦN 5: KIỂM THỬ, ĐÓNG GÓI VÀ HƯỚNG PHÁT TRIỂN</h1>
-<h2>5.1. Kịch bản kiểm thử chức năng đề xuất</h2>
-<p>Bảng dưới là các trường hợp nên chạy trong Unity Editor. Đây là kế hoạch kiểm thử; chưa được ghi nhận là đã thực thi.</p>
+<h1>PHẦN 6: KIỂM THỬ, ĐÓNG GÓI VÀ HƯỚNG PHÁT TRIỂN</h1>
+<h2>6.1. Kiểm thử đã thực hiện</h2>
+<p>Kiểm thử được chạy trong Unity Editor ở Play Mode, bằng các script trong <code>Tools/qa/</code> (đặt sẵn bảng và thực hiện một nước đổi thật qua <code>BoardGameplay</code>), kèm ảnh chụp camera và kiểm tra Console.</p>
 <table>
-<tr><th style="width:8%">#</th><th style="width:34%">Thao tác</th><th>Kết quả mong đợi</th></tr>
-<tr><td>1</td><td>Khởi chạy scene chơi với asset level hợp lệ.</td><td>Bảng được tạo, không có match tự phát ban đầu nếu generator tìm được cấu hình; HUD hiện đúng mục tiêu/lượt.</td></tr>
-<tr><td>2</td><td>Đổi hai viên kề nhau để tạo match 3.</td><td>Đá đổi chỗ, nhóm bị xóa, điểm tăng, lượt giảm một.</td></tr>
-<tr><td>3</td><td>Đổi hai viên nhưng không tạo match.</td><td>Đá trở về chỗ cũ; điểm và số lượt không đổi.</td></tr>
-<tr><td>4</td><td>Tạo match 4 hoặc lớn hơn.</td><td>Nhóm hợp lệ bị xóa và tính hệ số điểm tương ứng.</td></tr>
-<tr><td>5</td><td>Tạo chuỗi ghép sau khi đá rơi/bổ sung.</td><td>Game tự xử lý nhóm tiếp theo trước khi mở input lại.</td></tr>
-<tr><td>6</td><td>Thử kéo vào ô ngoài bảng hoặc ô bị chặn.</td><td>Không xảy ra hoán đổi không hợp lệ.</td></tr>
-<tr><td>7</td><td>Đưa bảng về trạng thái không còn nước đi.</td><td>Game xáo các viên và tạo lại trạng thái có nước đi.</td></tr>
-<tr><td>8</td><td>Kết thúc lượt cuối với điểm đạt/chưa đạt mục tiêu.</td><td>Hiện đúng popup thắng/thua sau khi animation kết thúc.</td></tr>
-<tr><td>9</td><td>Nhấn Retry sau khi kết thúc.</td><td>Trạng thái, bảng, điểm và lượt được khởi tạo lại theo level đã chọn.</td></tr>
+<tr><th style="width:6%">#</th><th style="width:40%">Nội dung</th><th>Kết quả</th></tr>
+<tr><td>1</td><td>Tạo đá sọc, hộp quà, cầu vồng, bông tuyết</td><td>Đạt</td></tr>
+<tr><td>2</td><td>Bông tuyết kích hoạt và bay</td><td>Đạt</td></tr>
+<tr><td>3</td><td>Combo sọc + hộp quà, cầu vồng + sọc, cầu vồng × 2</td><td>Đạt</td></tr>
+<tr><td>4</td><td>Đổi đá sọc với viên thường (không ghép) → nổ cả hàng, 1.500 điểm, trừ 1 lượt</td><td>Đạt</td></tr>
+<tr><td>5</td><td>Đổi hộp quà với viên thường → chớp sáng, sóng, mảnh vỡ, +2.400 điểm (8 viên × 300)</td><td>Đạt</td></tr>
+<tr><td>6</td><td>Điểm từng trường hợp, màn thưởng và popup thắng</td><td>Đạt</td></tr>
+<tr><td>7</td><td>Retry: dừng chuỗi cũ, dựng lại bảng</td><td>Đạt</td></tr>
+<tr><td>8</td><td>Menu hiện dần (~0,34 giây, easing sine); tuyết menu hiện dần (~0,65 giây); gợi ý</td><td>Đạt</td></tr>
+<tr><td>9</td><td>Màn hình chính (dọc 9:16): trang Home/Shop/Leaderboard, trượt tab, ô chọn và tên tab</td><td>Đạt</td></tr>
+<tr><td>10</td><td>Tab khóa: "Coming soon" nằm trong màn hình; chạm xu/tim mở Cửa hàng</td><td>Đạt</td></tr>
+<tr><td>11</td><td>Bảng xếp hạng: điểm thử 30.000 → người chơi xếp thứ 5, tô vàng (đã xóa điểm thử sau đó)</td><td>Đạt</td></tr>
+<tr><td>12</td><td>Cài đặt: tắt nhạc → âm lượng giảm từ 0,35 về 0 và được lưu; rung được lưu; bật lại khôi phục</td><td>Đạt</td></tr>
+<tr><td>13</td><td>HUD, popup thắng, nút về nhà trở lại tab Trang chủ; bộ giao diện Figma hiển thị đúng 9-slice</td><td>Đạt</td></tr>
+<tr><td>14</td><td>Bộ level: màn hình chính hiện "LEVEL 1"; thắng → nút "Next" → Level 2 → Level 3 (cây thông) → Level 4 (vòng hoa) → quay lại Level 1; camera vừa từng kích thước bảng</td><td>Đạt</td></tr>
+<tr><td>15</td><td>Đá đặc biệt đặt sẵn hiển thị khi dựng bảng (đá sọc ở Level 1, cầu vồng ở Level 3, 4 bông tuyết ở Level 4)</td><td>Đạt (đã sửa lỗi lớp phủ bị ẩn khi dựng bảng)</td></tr>
+<tr><td>16</td><td>Một nước đi thật trên Level 4: ghép, bông tuyết kích hoạt, rơi quanh lỗ giữa, bổ sung</td><td>Đạt</td></tr>
+<tr><td>17</td><td>Công cụ chỉnh level: tải 4 level, chuyển level, hiển thị ô chặn, đá đặc biệt, bảng phím</td><td>Đạt</td></tr>
+<tr><td>18</td><td>Console trong các lần chạy trên</td><td>0 lỗi từ game</td></tr>
 </table>
-<h2>5.2. Quy trình đóng gói đề xuất</h2>
-<ol>
-<li>Mở project bằng phiên bản Unity tương thích và chờ hoàn tất import package.</li>
-<li>Mở <code>Match3Gem.unity</code>, kiểm tra các tham chiếu Inspector: level, prefab, camera, UI, âm thanh và các component.</li>
-<li>Chạy các kịch bản kiểm thử ở mục 5.1; kiểm tra Console để phát hiện lỗi tham chiếu hoặc lỗi runtime.</li>
-<li>Chọn nền tảng đích trong Build Settings/Build Profiles và cấu hình kích thước, input, tên sản phẩm.</li>
-<li>Tạo build thử, chạy build độc lập và kiểm tra thao tác cùng UI trên nền tảng đích.</li>
-</ol>
-<p class="note">Trong phạm vi báo cáo này, chưa chạy Unity Editor, test tự động hoặc quy trình Build. Vì vậy các bước trên là hướng dẫn xác minh trước khi nộp/đóng gói, không phải kết quả build đã được kiểm chứng.</p>
-<h2>5.3. Đánh giá phạm vi hiện tại</h2>
-<p>Project đã có vòng chơi cốt lõi từ sinh bảng đến ghép, tính điểm, cascade, xáo bảng và kết thúc theo mục tiêu. Dữ liệu level và hình ảnh được tách thành asset; editor tool hỗ trợ thao tác thiết kế level. Một số dữ liệu trong asset mang tên thử nghiệm, nên cần kiểm tra lại level được gán trong Inspector trước khi trình diễn.</p>
-<h2>5.4. Hướng phát triển</h2>
+<h2>6.2. Chưa kiểm thử</h2>
 <ul>
-<li>Hoàn thiện màn hình chọn level và luồng chuyển giữa nhiều màn.</li>
-<li>Triển khai hành vi gameplay cho các loại đá đặc biệt nếu muốn dùng GemSpecialType.</li>
-<li>Mở rộng mục tiêu level (ví dụ thu thập vật phẩm) và bổ sung hướng dẫn người chơi.</li>
-<li>Bổ sung lưu tiến độ, cài đặt âm lượng bằng PlayerPrefs; phần lưu cache trong SoundManager hiện đang để dạng comment.</li>
-<li>Viết test cho logic match, tính điểm, trọng lực, sinh level và kiểm tra nước đi.</li>
-<li>Đánh giá lại bảng điểm mục tiêu/lượt bằng playtest để cân bằng độ khó.</li>
+<li>Nghe thử để chọn phiên bản âm thanh hay nhất (đã đo âm lượng, chưa nghe bằng tai).</li>
+<li>Kiểm tra từng khung hình bằng ghi hình (Unity Recorder).</li>
+<li>Các độ phân giải điện thoại khác ngoài dọc 9:16 và ngang 4:3.</li>
+<li>Độ khó của các level mẫu (số lượt, điểm mục tiêu) chưa được playtest; thao tác vẽ bằng phím trong công cụ chỉnh level chưa được thử bằng bàn phím thật (đã thử các hàm tương ứng qua script).</li>
+<li>Build độc lập (Windows/Android) và chạy trên thiết bị thật; rung chỉ kiểm tra được trên điện thoại.</li>
 </ul>
-<h2>5.5. Kết luận</h2>
-<p>Match-3 Gem là project Unity 2D thực hành một vòng gameplay giải đố phổ biến. Điểm đáng chú ý về lập trình là tách dữ liệu level, logic bảng, xử lý input, hiệu ứng và UI thành các component khác nhau. Qua việc theo dõi luồng từ đổi đá đến quét match, xử lý cascade và kiểm tra kết quả, người mới có thể học cách dữ liệu runtime phối hợp với hình ảnh trong Unity. Các hướng phát triển tiếp theo chủ yếu là hoàn thiện nội dung level, kiểm thử và đóng gói.</p>
-<h2>Tài liệu tham chiếu</h2>
+<h2>6.3. Kịch bản kiểm thử thủ công đề xuất</h2>
+<table>
+<tr><th style="width:6%">#</th><th style="width:40%">Thao tác</th><th>Kết quả mong đợi</th></tr>
+<tr><td>1</td><td>Mở scene, nhấn Play, nhấn "LEVEL 1".</td><td>Menu mờ dần, bảng 6×6 dựng theo làn sóng, HUD hiện 15 lượt và mục tiêu 8.000, có một đá sọc ở giữa.</td></tr>
+<tr><td>2</td><td>Đổi hai viên tạo hàng 3.</td><td>Nhóm bị xóa, +1.800 điểm, lượt giảm 1.</td></tr>
+<tr><td>3</td><td>Đổi hai viên không tạo nhóm.</td><td>Hai viên trở lại, điểm và lượt không đổi.</td></tr>
+<tr><td>4</td><td>Tạo hàng 4, hình L, hàng 5, khối 2×2.</td><td>Xuất hiện đá sọc, hộp quà, cầu vồng, bông tuyết tương ứng.</td></tr>
+<tr><td>5</td><td>Đổi đá đặc biệt với viên thường; đổi hai đá đặc biệt.</td><td>Nổ ngay; combo đúng bảng 2.5.</td></tr>
+<tr><td>6</td><td>Không thao tác 6 giây.</td><td>Một nước đi được gợi ý nhẹ.</td></tr>
+<tr><td>7</td><td>Đạt mục tiêu khi còn lượt.</td><td>Banner, màn thưởng, popup thắng với nút Next; điểm cao nhất xuất hiện trong bảng xếp hạng; Next chuyển sang level kế tiếp.</td></tr>
+<tr><td>8</td><td>Hết lượt khi chưa đạt mục tiêu.</td><td>Popup thua; Retry dựng lại bảng.</td></tr>
+<tr><td>9</td><td>Ở màn hình chính: chạm từng tab, tab khóa, xu, tim, bánh răng.</td><td>Trượt đúng hướng; "Coming soon"; mở Cửa hàng; mở Cài đặt.</td></tr>
+<tr><td>10</td><td>Tắt nhạc/âm thanh, thoát Play Mode, chạy lại.</td><td>Trạng thái được giữ.</td></tr>
+</table>
+<h2>6.4. Quy trình đóng gói</h2>
+<ol>
+<li>Mở project bằng Unity 6000.3.7f1 và chờ import xong.</li>
+<li>Mở <code>Match3Gem.unity</code>; kiểm tra "--- GameMaster" đã có danh sách Levels và ba file cấu hình.</li>
+<li>Chạy các kịch bản ở 6.3; kiểm tra Console không có lỗi.</li>
+<li>File &gt; Build Profiles: chọn nền tảng (Android cho điện thoại hoặc Windows), thêm scene <code>Match3Gem</code>, đặt hướng màn hình dọc, tên sản phẩm.</li>
+<li>Build, chạy bản build và kiểm tra thao tác, giao diện, âm thanh, rung (trên điện thoại).</li>
+</ol>
+<p class="note">Chưa thực hiện bản build độc lập trong phạm vi báo cáo này; các bước trên là quy trình đề xuất.</p>
+<h2>6.5. Đánh giá</h2>
+<p>Project đã có đầy đủ vòng chơi match-3 hiện đại: đá đặc biệt theo hình dạng, combo, phản ứng dây chuyền, chuỗi ghép, màn thưởng, gợi ý và xáo bảng; bộ level lặp lại với bảng có hình dạng và công cụ chỉnh level; màn hình chính có nhiều tab; một bộ giao diện, hiệu ứng và âm thanh thống nhất theo chủ đề Giáng sinh. Dữ liệu, cấu hình và tài nguyên đều thay được trong Inspector. Hạn chế: bộ level còn ngắn (4 level) và chưa được cân bằng, cửa hàng và tiền tệ là mẫu, chưa có build trên thiết bị.</p>
+<h2>6.6. Hướng phát triển</h2>
 <ul>
-<li>Source project: <code>Assets/Scripts/GameMaster.cs</code>, <code>Assets/Scripts/-Board Management/</code>, <code>Assets/Scripts/GameUI.cs</code>, <code>Assets/Scripts/LevelEditorTool.cs</code>.</li>
-<li>Asset dữ liệu: <code>Assets/ScriptableObjects/</code>; scene và prefab trong <code>Assets/Scenes/</code>, <code>Assets/Prefabs/</code>.</li>
+<li>Thêm level và màn chọn level (bản đồ level); playtest để cân bằng số lượt và mục tiêu.</li>
+<li>Mục tiêu level khác ngoài điểm (thu thập, phá băng…), mở khóa Thành tựu và Thử thách.</li>
+<li>Logic thật cho xu, tim và cửa hàng nếu cần.</li>
+<li>Viết test tự động cho nhận diện nhóm ghép, tính điểm, trọng lực và sinh bảng.</li>
+<li>Đá rơi trong một cột vẫn đi qua phía trên ô bị chặn ở giữa cột (giống mã gốc); có thể thêm đường rơi chéo.</li>
+<li>Kiểm tra giấy phép gói ElevenLabs trước khi phát hành thương mại.</li>
+</ul>
+<h2>6.7. Kết luận</h2>
+<p>MerryXmatch-3 là project Unity 2D thực hành đầy đủ một trò chơi giải đố ghép 3: từ cấu trúc dữ liệu lưới, nhận diện hình dạng bằng union-find, xử lý nổ theo đợt, đến bộ level, giao diện nhiều tab, hiệu ứng và âm thanh. Việc tách luật, hình ảnh, giao diện và cấu hình thành các phần riêng giúp project dễ đọc, dễ kiểm thử và dễ mở rộng.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PHẦN 7: HƯỚNG DẪN CHƠI VÀ HƯỚNG DẪN SỬ DỤNG PROJECT</h1>
+<h2>7.1. Hướng dẫn chơi</h2>
+<ol>
+<li>Ở màn hình chính, nhấn nút xanh <b>LEVEL</b> để bắt đầu level hiện tại.</li>
+<li><b>Đổi đá:</b> kéo một viên sang ô bên cạnh, hoặc chạm một viên rồi chạm viên kề nó.</li>
+<li>Xếp 3 viên cùng loại trở lên thành hàng ngang hoặc dọc để xóa và ghi điểm.</li>
+<li>Tạo đá đặc biệt: 4 viên thẳng hàng → đá sọc; hình L, T → hộp quà; 5 viên thẳng hàng → quả châu cầu vồng; khối 2×2 → bông tuyết.</li>
+<li>Đổi đá đặc biệt với một viên bất kỳ để kích hoạt ngay. Đổi hai đá đặc biệt với nhau để tạo combo.</li>
+<li>Đạt điểm mục tiêu (góc trên) trước khi hết lượt để thắng. Lượt còn dư được đổi thành điểm thưởng. Nhấn <b>Next</b> để sang level tiếp theo; hết level cuối sẽ quay lại level đầu.</li>
+<li>Bí là cứ chờ: sau vài giây game sẽ gợi ý một nước đi.</li>
+<li>Nút ngôi nhà ở góc trên bên phải đưa bạn về màn hình chính. Nút <b>Retry</b> trên popup để chơi lại.</li>
+<li>Màn hình chính: <b>Cửa hàng</b> (mẫu), <b>Xếp hạng</b> (xem điểm cao nhất của bạn), bánh răng để bật/tắt nhạc, âm thanh, rung.</li>
+</ol>
+<h2>7.2. Mở và chạy project</h2>
+<ol>
+<li>Cài Unity Hub và Unity <b>6000.3.7f1</b>.</li>
+<li>Clone repository (hoặc giải nén), trong Unity Hub chọn <b>Add project from disk</b> và chọn thư mục <code>Match3FinalYear</code>.</li>
+<li>Mở scene <code>Assets/Scenes/Match3Gem.unity</code>.</li>
+<li>Trong cửa sổ Game, chọn tỉ lệ dọc (ví dụ 1080×1920 hoặc 9:16) để thấy giao diện như thiết kế.</li>
+<li>Nhấn Play.</li>
+</ol>
+<h2>7.3. Chỉnh luật, điểm, thời gian (không cần sửa mã)</h2>
+<p>Chọn <code>Assets/ScriptableObjects/Config/Match3Config.asset</code> và chỉnh trong Inspector. Một số mục thường dùng:</p>
+<table>
+<tr><th style="width:36%">Trường</th><th>Ý nghĩa</th></tr>
+<tr><td><code>scorePerGem</code>, <code>match3/4/5Multiplier</code></td><td>Điểm mỗi viên và hệ số theo kích thước nhóm.</td></tr>
+<tr><td><code>scorePerBlastedGem</code></td><td>Điểm mỗi viên bị nổ.</td></tr>
+<tr><td><code>cascadeBonusStep</code>, <code>maxCascadeMultiplier</code></td><td>Mức tăng và trần hệ số chuỗi ghép.</td></tr>
+<tr><td><code>swapFiresSpecials</code></td><td>Bật: đổi đá đặc biệt là nổ. Tắt: phải ghép mới nổ.</td></tr>
+<tr><td><code>squareMatchCreatesSeeker</code></td><td>Khối 2×2 có tạo bông tuyết hay không.</td></tr>
+<tr><td><code>winWhenTargetReached</code>, <code>playBonusFinale</code>, <code>finaleBonusPerMove</code></td><td>Luật thắng và màn thưởng.</td></tr>
+<tr><td><code>hintDelay</code>, <code>allowTapToSwap</code>, <code>dragThresholdInCells</code></td><td>Hỗ trợ người chơi.</td></tr>
+<tr><td>Nhóm Timing</td><td>Thời gian đổi chỗ, xóa, rơi, các đợt nổ, dựng bảng.</td></tr>
+</table>
+<h2>7.4. Bộ level và công cụ chỉnh level</h2>
+<p><b>Cấu hình bộ level:</b> chọn "--- GameMaster" trong scene <code>Match3Gem</code>, mục <b>Levels</b>: kéo thả asset level theo thứ tự muốn chơi (thêm, bớt, đổi thứ tự tùy ý). Để trống hoặc chỉ một level thì game chơi một level như trước. Để chơi lại từ level đầu khi thử nghiệm, xóa khóa PlayerPrefs <code>Match3_LevelIndex</code> (Edit &gt; Clear All PlayerPrefs).</p>
+<p><b>Tạo level mới:</b> chuột phải trong <code>Assets/ScriptableObjects/LevelSO</code> &gt; Create &gt; My Scriptable Obj &gt; Level; điền tên, kích thước, số lượt, điểm mục tiêu, danh sách đá (4 loại cho level dễ, 5 loại cho level khó hơn), đá random và hai loại ô (DefaultCell, BlockedCell). Hoặc nhân bản một level mẫu (Ctrl+D) rồi sửa. Có thể chạy lại <b>Tools &gt; Match3 &gt; Create Example Levels</b> để dựng lại level mẫu đã xóa.</p>
+<p><b>Công cụ chỉnh level:</b> mở scene <code>Match3Gem_LevelEditor</code>, chọn đối tượng có <code>LevelEditorTool</code>, gán level cần sửa (và danh sách Levels để chuyển nhanh), nhấn Play rồi đưa chuột lên ô và dùng phím:</p>
+<table>
+<tr><th style="width:26%">Phím</th><th>Tác dụng</th></tr>
+<tr><td>1 - 5</td><td>Đặt đá theo thứ tự danh sách đá của level (giữ phím và rê chuột để vẽ nhiều ô).</td></tr>
+<tr><td>6 hoặc 0</td><td>Ô "random": mỗi lần chơi nhận một viên ngẫu nhiên.</td></tr>
+<tr><td>H / V</td><td>Đá sọc ngang / dọc.</td></tr>
+<tr><td>B / C / S</td><td>Hộp quà nổ / quả châu cầu vồng / bông tuyết.</td></tr>
+<tr><td>N</td><td>Bỏ đá đặc biệt của ô.</td></tr>
+<tr><td>Chuột phải / Tab</td><td>Tô loại ô đang chọn (thường, bị chặn) / đổi loại ô.</td></tr>
+<tr><td>G</td><td>Điền cả bảng bằng đá ngẫu nhiên cố định, không tạo sẵn nhóm ghép.</td></tr>
+<tr><td>F</td><td>Đặt mọi ô mở thành "random" (bảng mới mỗi lần chơi).</td></tr>
+<tr><td>X</td><td>Xóa mọi đá đặc biệt.</td></tr>
+<tr><td>L</td><td>Tải lại level (sau khi đổi kích thước hay danh sách đá trong Inspector).</td></tr>
+<tr><td>[ / ]</td><td>Level trước / sau trong danh sách.</td></tr>
+</table>
+<p>Thay đổi được ghi thẳng vào asset và lưu khi chuyển level hoặc dừng Play Mode.</p>
+<h2>7.5. Thay hình ảnh, âm thanh, logo</h2>
+<ul>
+<li><b>Giao diện:</b> chép đè PNG cùng tên trong <code>Assets/Textures/UI/{Icons,Frames,Shop}</code>. File <code>.meta</code> giữ liên kết sprite và viền 9-slice nên không phải gán lại. Thiết kế gốc nằm trong file Figma "MerryXmatch-3 Logo", trang "UI Kit"; mọi khung đã có sẵn thiết lập xuất PNG.</li>
+<li><b>Logo:</b> chỉnh trong Figma, xuất khung logo ra PNG đè lên <code>Assets/Textures/Logo/logo_merryxmatch3.png</code>.</li>
+<li><b>Hiệu ứng và hình đá đặc biệt:</b> thay PNG trong <code>Assets/Textures/XmasFX</code> (hoặc chạy lại <code>python Tools/gen_xmas_textures.py --force</code>); prefab và màu trong <code>Match3VfxConfig.asset</code>.</li>
+<li><b>Âm thanh:</b> mở <code>Match3AudioConfig.asset</code>, kéo clip khác (trong <code>Assets/SFX/Xmas</code>) vào từng mục, chỉnh âm lượng và độ lệch cao độ; nhạc nền cũng nằm ở đây.</li>
+<li><b>Font:</b> <code>Assets/Fonts/LilitaOne SDF.asset</code> và material viền <code>LilitaOne SDF - Outline.mat</code>.</li>
+</ul>
+<h2>7.6. Dựng lại phần bị thiếu</h2>
+<ul>
+<li>Xóa một asset/đối tượng do công cụ tạo rồi chạy <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> để dựng lại; công cụ không ghi đè giá trị đã chỉnh.</li>
+<li>Để dựng lại màn hình chính: xóa "BottomBar" dưới MainMenuRoot rồi chạy <b>Tools &gt; Match3 &gt; Build Home UI</b>.</li>
+</ul>
+<h2>7.7. Công cụ kiểm thử (dành cho lập trình viên)</h2>
+<p>Trong Play Mode, có thể chạy các script C# trong <code>Tools/qa/</code> bằng Unity CLI (<code>unity</code>) hoặc Unity MCP (<code>script_eval</code>): <code>play.cs</code> bấm nút chơi; <code>setboard.cs</code> đặt bảng theo <code>Tools/qa/board.txt</code> (chữ S/H/D/X/C là loại đá, hậu tố h/v/b/c/s là đá đặc biệt, dòng cuối là nước đổi) rồi thực hiện một nước đổi thật. Kết hợp giảm tốc độ thời gian để chụp hiệu ứng.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PHỤ LỤC: CÔNG CỤ HỖ TRỢ, NGUỒN TÀI NGUYÊN VÀ TÀI LIỆU THAM CHIẾU</h1>
+<h2>A. Công cụ hỗ trợ (kể cả AI)</h2>
+<table>
+<tr><th style="width:28%">Công cụ</th><th>Dùng cho</th></tr>
+<tr><td>Claude Code (Anthropic)</td><td>Hỗ trợ viết mã đá đặc biệt, combo, hiệu ứng, chuyển tiếp, màn hình chính, bộ level, công cụ chỉnh level và công cụ editor; điều khiển Unity Editor qua Unity MCP để kiểm thử và chụp ảnh. Nhật ký thay đổi chi tiết trong <code>CLAUDE.md</code>.</td></tr>
+<tr><td>Figma (kèm Figma AI)</td><td>Thiết kế logo và bộ giao diện; 12 biểu tượng và nhành ô rô được tạo bằng tính năng AI của Figma rồi chỉnh trong file thiết kế.</td></tr>
+<tr><td>ElevenLabs</td><td>Tạo hiệu ứng âm thanh và nhạc nền theo prompt; prompt và mức âm lượng ghi trong <code>Audio-work/</code>.</td></tr>
+<tr><td>Python + Pillow</td><td>Vẽ texture hiệu ứng, hình đá đặc biệt, nền bằng script.</td></tr>
+</table>
+<h2>B. Nguồn tài nguyên và giấy phép</h2>
+<ul>
+<li>Font Lilita One và Mountains of Christmas (dùng trong logo): SIL Open Font License; file giấy phép <code>Assets/Fonts/LilitaOne-OFL.txt</code>.</li>
+<li>DOTween (Demigiant), TextMesh Pro (Unity), Odin Inspector (Sirenix), CodeMonkey utilities, 2D Casual UI, FindReference2: có sẵn trong project.</li>
+<li>Âm thanh ElevenLabs: cần đọc điều khoản của gói đang dùng trước khi phát hành thương mại.</li>
+</ul>
+<h2>C. Tài liệu tham chiếu</h2>
+<ul>
+<li>Mã nguồn: <code>Assets/Scripts/</code> (đặc biệt <code>GameMaster.cs</code>, <code>LevelEditorTool.cs</code>, <code>-Board Management/</code>, <code>-UI/</code>, <code>-VFX/</code>, <code>Editor/</code>).</li>
+<li>Cấu hình: <code>Assets/ScriptableObjects/Config/</code>; level: <code>Assets/ScriptableObjects/LevelSO/</code>.</li>
+<li>Ghi chú kỹ thuật: <code>CLAUDE.md</code>; ghi chú âm thanh: <code>Audio-work/SOUND.md</code>.</li>
+<li>File Figma: "MerryXmatch-3 Logo" (logo và trang "UI Kit").</li>
 <li>Package manifest: <code>Packages/manifest.json</code>.</li>
-<li>PDF tham khảo do người dùng cung cấp: “Báo cáo Lập trình Game cơ bản - Hotpot Loop”.</li>
+<li>PDF tham khảo do người dùng cung cấp: "Báo cáo Lập trình Game cơ bản - Hotpot Loop".</li>
 </ul>
 </div>
 </body>

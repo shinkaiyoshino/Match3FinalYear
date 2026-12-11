@@ -1,11 +1,12 @@
 using UnityEngine;
 
-// Small saved player data (PlayerPrefs): best score per level and the vibration setting.
+// Small saved player data (PlayerPrefs): best score per level, current level of the set and the vibration setting.
 // Music / sound on-off are saved by SoundManager.
 public static class PlayerProgress
 {
     const string BestKeyPrefix = "Match3_Best_";
     const string VibrationKey = "Match3_VibrationOn";
+    const string LevelIndexKey = "Match3_LevelIndex";
 
     public static int GetBestScore(string levelKey)
     {
@@ -20,6 +21,13 @@ public static class PlayerProgress
         PlayerPrefs.SetInt(BestKeyPrefix + levelKey, score);
         PlayerPrefs.Save();
         return true;
+    }
+
+    // Position in GameMaster's level list (wrapped by GameMaster, so the list can change size)
+    public static int LevelIndex
+    {
+        get => PlayerPrefs.GetInt(LevelIndexKey, 0);
+        set { PlayerPrefs.SetInt(LevelIndexKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
     }
 
     public static bool VibrationOn

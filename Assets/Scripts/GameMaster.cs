@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
 // Game flow: menu <-> gameplay, score / moves, win / lose, finale, retry, music.
@@ -15,8 +17,16 @@ public class GameMaster : MonoBehaviour
     [SerializeField] Match3VfxConfig m_vfxConfig;
     [SerializeField] Match3AudioConfig m_audioConfig;
 
-    [Header("--- Level Config")]
-    [SerializeField] LevelScriptableObj m_selectedLevel; // assign the same SO you used in LevelEditorTool
+    [Header("--- Levels")]
+    [Tooltip("Levels played in this order. Winning a level moves on to the next one; after the last one the set starts " +
+             "again from the first. Leave empty (or put one level) to always play the level below.")]
+    [SerializeField] List<LevelScriptableObj> m_levels = new List<LevelScriptableObj>();
+    [Tooltip("Level played when the list above is empty (assign the same SO you used in LevelEditorTool)")]
+    [SerializeField] LevelScriptableObj m_selectedLevel;
+    [Tooltip("Text of the win popup's button when another level follows")]
+    [SerializeField] string m_nextLevelButtonText = "Next";
+    [Tooltip("Camera glide when the next level has a different board size")]
+    [SerializeField] float m_cameraReframeDuration = 0.6f;
 
     [Header("--- Sound Effects (fallback when the audio config has no music)")]
     [SerializeField] private AudioClip m_musicLoops;
@@ -33,6 +43,8 @@ public class GameMaster : MonoBehaviour
     private GameState m_stateBeforeMenu = GameState.Busy;
     private int m_session;              // bumped on every new game so old win / lose sequences cannot show popups
     private Coroutine m_endSequence;
+    private int m_levelIndex;
+    private bool m_advanceOnRetry;      // the last game was won and another level follows
 
     void Awake()
     {
@@ -47,6 +59,37 @@ public class GameMaster : MonoBehaviour
             m_vfxConfig = ScriptableObject.CreateInstance<Match3VfxConfig>();
         if (m_audioConfig == null)
             m_audioConfig = ScriptableObject.CreateInstance<Match3AudioConfig>();
+        m_levels.RemoveAll(l => l == null);
+        SelectLevel(PlayerProgress.LevelIndex);
+    }
+
+    //--------------------------------------------------------------------
+    // Level set: played in order, loops back to the first
+    //--------------------------------------------------------------------
+    public int LevelCount => m_levels.Count;
+    public int CurrentLevelIndex => m_levelIndex;
+
+    void SelectLevel(int index)
+    {
+        if (m_levels.Count == 0)
+        {
+            m_levelIndex = 0;
+            return;
+        }
+        m_levelIndex = ((index % m_levels.Count) + m_levels.Count) % m_levels.Count;
+        m_selectedLevel = m_levels[m_levelIndex];
+    }
+
+    IEnumerator IEFrameCameraFor(LevelScriptableObj level, float duration)
+    {
+        Camera cam = Camera.main;
+        if (cam == null || level == null)
+            yield break;
+        BoardCameraFraming.GetFraming(cam.aspect, level.width, level.height, m_boardGenerator.GetCellSize(), out Vector3 pos, out float size);
+        if ((cam.transform.position - pos).sqrMagnitude < 0.0001f && Mathf.Abs(cam.orthographicSize - size) < 0.001f)
+            yield break;
+        cam.transform.DOMove(pos, duration).SetEase(Ease.InOutSine).SetLink(gameObject);
+        yield return cam.DOOrthoSize(size, duration).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
     }
 
     void Start()
@@ -163,8 +206,17 @@ public class GameMaster : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
         }
         RecordBestScore();
+        if (m_levels.Count > 1)
+        {
+            // progress is saved now, so the next level is waiting even if the game is closed
+            PlayerProgress.LevelIndex = (m_levelIndex + 1) % m_levels.Count;
+            m_advanceOnRetry = true;
+        }
         if (session == m_session)
+        {
+            m_gameUI.SetWinButtonText(m_advanceOnRetry ? m_nextLevelButtonText : null);
             m_gameUI.OnWinPopup();
+        }
         m_endSequence = null;
     }
 
@@ -195,6 +247,14 @@ public class GameMaster : MonoBehaviour
         SetGameState(GameState.GameOver);
         m_gameUI.ResetAll();
         yield return StartCoroutine(m_boardVisual.IECleanAllVisual());
+        if (m_advanceOnRetry)
+        {
+            // the win popup's button was "Next": move on to the next level of the set
+            m_advanceOnRetry = false;
+            SelectLevel(PlayerProgress.LevelIndex);
+            m_gameUI.SetLevelButtonText(LevelDisplayName);
+            yield return StartCoroutine(IEFrameCameraFor(m_selectedLevel, m_cameraReframeDuration));
+        }
         yield return StartCoroutine(InitiateGame(0f));
         m_isRestarting = false;
     }

@@ -154,6 +154,9 @@ public class GemView : MonoBehaviour
     //------------------------------------------------------------------
     public Tween Appear(float duration, float delay)
     {
+        // the special's breathing glow would fight the fade-in over the same alpha / scale: pause it until the gem is in
+        m_pulseTween?.Kill();
+        m_pulseTween = null;
         Visual.localScale = Vector3.zero;
         SetAlpha(0f);
         Sequence seq = DOTween.Sequence().SetLink(gameObject).SetDelay(delay);
@@ -161,6 +164,8 @@ public class GemView : MonoBehaviour
         seq.Join(m_sprite.DOFade(1f, duration * 0.6f).SetEase(Ease.OutSine));
         if (m_overlay != null && m_overlay.sprite != null)
             seq.Join(m_overlay.DOFade(1f, duration * 0.6f).SetEase(Ease.OutSine));
+        if (Special != GemSpecialType.None)
+            seq.AppendCallback(() => StartSpecialPulse(m_vfx));
         return seq;
     }
 

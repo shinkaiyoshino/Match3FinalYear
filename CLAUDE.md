@@ -105,6 +105,29 @@ Layout follows a mobile match-3 home screen (no stars counter, no story button):
 - Per-part effect timing: `FxSpriteAnim` on a child sprite of a VFX prefab overrides delay / fade / scale /
   spin for that part; `FxPlayer.m_untintedParticles` keeps e.g. the snow powder white.
 
+### Level set, example levels, level editor
+- **Level set**: "--- GameMaster" > `m_levels` (Inspector "Levels") is the play order. Winning moves on to the next
+  level (the win popup's button reads "Next", `m_nextLevelButtonText`); after the last level it loops to the first.
+  Empty list or one level = the old single-level behaviour (`m_selectedLevel`, button stays "Retry"). The position is
+  saved in PlayerPrefs `Match3_LevelIndex` (`PlayerProgress.LevelIndex`, wrapped by `GameMaster.SelectLevel`), so
+  delete that key (Edit > Clear All PlayerPrefs) to start from level 1 again. On Next the board leaves, the camera
+  tweens (`DOMove` + `DOOrthoSize`, `m_cameraReframeDuration`) to the new board size, then the new board is built.
+- **Example levels** (`Assets/ScriptableObjects/LevelSO`), current set order:
+  `Level_01_FirstSnow` (6x6, 15 moves, 8,000, 4 gem kinds, one preset line bomb) -> `level-2` (the original 5x5,
+  levelName now "Level 2"; its save key is still the asset name) -> `Level_03_ChristmasTree` (7x9 tree-shaped board,
+  colour bomb as the star) -> `Level_04_SnowWreath` (8x8 wreath, 2x2 hole, 4 preset seekers). Moves / targets are
+  starting values, not playtested. Built by **Tools > Match3 > Create Example Levels** (`Editor/Match3ExampleLevels.cs`)
+  from text layouts (`.` random, `#` blocked, S/H/D/X/C fixed gem, suffix h/v/b/c/s special); only missing assets
+  are created, and GameMaster's list is filled only when it is empty.
+- **Level editor** (`LevelEditorTool`, scene `Match3Gem_LevelEditor`, Play Mode): hover a cell, 1-5 gem, 6/0
+  random, H/V/B/C/S special, N no special, right click paints the cell type, Tab next cell type; G fixed no-match
+  fill, F all random, X clear specials, L reload after a size change, [ ] previous / next level of its list.
+  Draws the game's checkerboard colours and special overlays (`GemView`), shows the keys in "HelpText", saves the
+  asset on level switch and when Play Mode stops (`AssetDatabase.SaveAssetIfDirty`).
+- Fixes found on the way: preset specials were invisible at board build (the special's pulse tween fought
+  `GemView.Appear` over the overlay alpha; Appear now pauses it and restarts it after); refill gems now start just
+  above each column's top open cell, so on shaped boards they don't fly across blocked rows.
+
 ### Audio (ElevenLabs)
 16 cues x 3-4 takes of Christmas SFX (music box, celesta, sleigh bells, soft snow) + 2 calm 120 s music loops,
 trimmed / levelled / OGG. Provisional picks are wired in `Match3AudioConfig`; every take is in the project so
@@ -128,7 +151,7 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 
 | Path | What |
 |---|---|
-| `Assets/Scripts/GameMaster.cs` | flow: menu, score, moves, win / finale / lose, retry, music |
+| `Assets/Scripts/GameMaster.cs` | flow: menu, score, moves, win / finale / lose, retry / next level, level set, music |
 | `Assets/Scripts/-Board Management/BoardGameplay.cs` | rules: input, match shapes, specials, combos, blast waves, gravity, shuffle, hint, finale |
 | `Assets/Scripts/-Board Management/BoardVisual.cs` | everything drawn on the board (all tweens + VFX spawns) |
 | `Assets/Scripts/-Board Management/BoardGenerator.cs` | runtime copy of the level, generation, possible-move search |
@@ -140,6 +163,9 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 | `Assets/Scripts/-ScriptableObject/Match3*Config.cs` | config asset types |
 | `Assets/Scripts/Editor/Match3XmasSetup.cs` | **Tools > Match3 > Setup Xmas Polish** |
 | `Assets/Scripts/Editor/XmasFxImportSettings.cs` | import rules for the FX textures / new audio folders |
+| `Assets/Scripts/Editor/Match3ExampleLevels.cs` | **Tools > Match3 > Create Example Levels** (layouts in the file) |
+| `Assets/Scripts/LevelEditorTool.cs` | level editor (scene `Match3Gem_LevelEditor`) |
+| `Match3Game_Report_Source.html` / `_EN.html` | course report, Vietnamese / English (features, design, tests, player + project guide); screenshots in `Docs/report-images/` |
 
 ### Change things in the Inspector (no code)
 - `Assets/ScriptableObjects/Config/Match3Config.asset`: scores, rules, finale, hint, all timings.
@@ -194,7 +220,12 @@ pages and sliding, tab highlight + labels, locked tabs ("Coming soon" stays on s
 the shop, settings popup + music / vibration switches (state saved and restored), best score ranks the player
 (tested with 30,000 -> 5th, then cleared), gameplay HUD, win popup, back to home lands on the Home tab, 0 errors.
 
+Verified for the level set (Play Mode, forced wins + captures): home shows "LEVEL 1"; win popup says "Next";
+Level 1 -> 2 -> 3 (tree) -> 4 (wreath) -> back to 1, camera fits each board; preset specials visible; a real move on
+the wreath (seeker chain, falls around the hole, refill); level editor loads / switches the 4 levels; 0 errors.
+Not verified: painting with real key presses in the level editor (functions called by script), level difficulty.
+
 ## 5. Open points
-- Level 2 target (10,000) is easy with specials: consider raising it.
-- `Match3Game_Report_Source.html` (course report) does not describe the new features yet.
-- Gems falling into a column pass visually over blocked cells (same as the original behaviour).
+- Example levels' moves / targets are not playtested (level 2's 10,000 is easy with specials).
+- Gems falling down a column pass visually over blocked cells in the middle of the column (original behaviour).
+- When updating features, update both course reports (`Match3Game_Report_Source.html` and `_EN.html`) together.

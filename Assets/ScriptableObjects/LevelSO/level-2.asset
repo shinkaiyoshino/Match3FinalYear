@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6db798ac8d268234ab427e0690077ffa, type: 3}
   m_Name: level-2
   m_EditorClassIdentifier: Assembly-CSharp::LevelScriptableObj
-  levelName: level 2
+  levelName: Level 2
   width: 5
   height: 5
   availableGemList:

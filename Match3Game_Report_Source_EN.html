@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Basic Game Programming Report - MerryXmatch-3 (Match-3 Gem)</title>
+<style>
+@page { size: A4; margin: 2.2cm 2.2cm 2.2cm 2.5cm; }
+body { font-family: Arial, 'Times New Roman', sans-serif; font-size: 11pt; line-height: 1.45; color: #202938; }
+h1 { color: #17365D; font-size: 20pt; margin-top: 0; border-bottom: 2px solid #3D85C6; padding-bottom: 6px; }
+h2 { color: #1F4E79; font-size: 14pt; margin-top: 18px; margin-bottom: 5px; }
+h3 { color: #365F91; font-size: 12pt; margin-top: 12px; margin-bottom: 4px; }
+p { margin: 5px 0 8px; text-align: justify; }
+li { margin: 3px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; }
+th, td { border: 1px solid #9EADBC; padding: 6px 7px; vertical-align: top; }
+th { background: #D9EAF7; color: #17365D; }
+table.figs td { border: 0; text-align: center; padding: 4px; vertical-align: top; }
+table.figs img { width: 100%; max-width: 210px; border: 1px solid #9EADBC; }
+.caption { font-size: 9pt; color: #536273; text-align: center; }
+.cover { text-align: center; padding-top: 150px; }
+.cover h1 { border: 0; font-size: 27pt; line-height: 1.35; }
+.cover h2 { color: #3D85C6; font-size: 18pt; }
+.cover p { text-align: center; }
+.pagebreak { page-break-before: always; }
+.note { background: #EEF5FB; border-left: 4px solid #3D85C6; padding: 8px 12px; }
+.small { font-size: 9pt; color: #536273; }
+.center { text-align: center; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
+</style>
+</head>
+<body>
+<div class="cover">
+<p><b>BASIC GAME PROGRAMMING - COURSE REPORT</b></p>
+<br><br>
+<h1>A CHRISTMAS GEM-MATCHING GAME<br>MERRYXMATCH-3 (MATCH-3 GEM)</h1>
+<h2>Design analysis, Unity implementation and user guide</h2>
+<br><br><br>
+<p><b>Student:</b> ........................................................</p>
+<p><b>Class:</b> ........................................................</p>
+<p><b>Supervisor:</b> ........................................................</p>
+<br><br><br>
+<p>................................, 2026</p>
+<p class="small">Vietnamese version of this report: <code>Match3Game_Report_Source.html</code></p>
+</div>
+
+<div class="pagebreak">
+<h1>GENERAL INFORMATION</h1>
+<table>
+<tr><th style="width:30%">Item</th><th>Details</th></tr>
+<tr><td>Project name</td><td>Match3FinalYear - Match-3 Gem; in-game title: <b>MerryXmatch-3</b> (Christmas theme)</td></tr>
+<tr><td>Genre</td><td>Match-3 puzzle, single player, relaxed pace</td></tr>
+<tr><td>Target players</td><td>Adults aged about 35 and over who enjoy calm puzzle games without time pressure</td></tr>
+<tr><td>Development platform</td><td>Unity 6 (6000.3.7f1), Built-in Render Pipeline, 2D; code in C#. The UI is laid out for portrait screens (9:16) and still works in landscape</td></tr>
+<tr><td>Main scenes</td><td><code>Assets/Scenes/Match3Gem.unity</code>; level editor scene: <code>Assets/Scenes/Match3Gem_LevelEditor.unity</code></td></tr>
+<tr><td>Technology and libraries</td><td>Unity UI (uGUI), TextMesh Pro, ScriptableObject, DOTween, ParticleSystem; custom editor tools (menu <b>Tools &gt; Match3</b>)</td></tr>
+<tr><td>Implemented scope</td><td>Board of cells, swapping gems by dragging or tapping, matching and clearing, 5 special gems and their combos, chain reactions, cascade scoring, move limit, instant win on reaching the target with a bonus finale, move hints, board shuffle, a set of 4 levels played in order and looped (including tree- and wreath-shaped boards), a level editor, a home screen with tabs (mock Shop, Leaderboard, Settings), visual effects, Christmas sound effects and music</td></tr>
+</table>
+
+<h1>GAME SUMMARY</h1>
+<p>MerryXmatch-3 is a gem-matching game played on a square grid in a quiet Christmas-night setting: gentle snowfall, string lights and soft music-box music. The player swaps two neighbouring gems; when three or more gems of the same kind line up horizontally or vertically, the group is cleared and scores points. The gems above fall down, new gems drop in, and any matches formed on their own are resolved as well.</p>
+<p>Large or specially shaped matches create <b>special gems</b>: striped gems clear a whole row or column, a gift box blasts a 3×3 area, a rainbow bauble clears every gem of one colour, and a snowflake flies to a random gem. Swapping a special gem with any gem fires it straight away; swapping two special gems together triggers a stronger combo.</p>
+<p>The game has a set of 4 levels played in order; after the last one it starts again from the first. Some levels have shaped boards (a Christmas tree, a wreath) and special gems already placed. Each level has a move limit and a target score. The player wins as soon as the target is reached; the remaining moves are turned into a bonus finale (gems become striped gems and fire, adding points). Running out of moves below the target is a loss. The home screen has a bottom tab bar (Achievements, Shop, Home, Ranking, Challenge), a leaderboard that keeps the player's best score, and a settings panel for music, sound and vibration.</p>
+<p>This report covers the design, the project structure, the main algorithms and the tests that were run, and ends with a player guide and a guide to using the project (Part 7).</p>
+
+<h1>GLOSSARY</h1>
+<table>
+<tr><th style="width:28%">Term</th><th>Meaning</th></tr>
+<tr><td>Match-3</td><td>The rule of matching at least three items of the same kind in a row or column.</td></tr>
+<tr><td>Cell</td><td>One position on the grid; it has a cell type (normal or blocked) and may hold one gem.</td></tr>
+<tr><td>Gem</td><td>The item the player swaps and matches. There are 5 kinds: Star, Heart, Diamond, Hexa, Circle.</td></tr>
+<tr><td>Special gem</td><td>A gem created by a large or specially shaped match; when fired it clears many cells in a pattern.</td></tr>
+<tr><td>Combo</td><td>The effect of swapping two special gems together; stronger than either gem alone.</td></tr>
+<tr><td>Cascade</td><td>Matches that form by themselves after gems fall and refill; each cascade step raises the score multiplier.</td></tr>
+<tr><td>Wave</td><td>One round of blast resolution; a special gem hit by a blast fires in the next wave (chain reaction).</td></tr>
+<tr><td>Finale</td><td>After a win, each remaining move turns one gem into a striped gem and fires it for bonus points.</td></tr>
+<tr><td>Level set</td><td>The ordered list of levels on GameMaster; winning moves to the next one, and the set loops.</td></tr>
+<tr><td>Prefab</td><td>A GameObject template Unity uses to create many copies in a scene.</td></tr>
+<tr><td>ScriptableObject</td><td>A Unity asset that stores data: levels, gem types, cell types, and the rule, effect and audio config files.</td></tr>
+<tr><td>Coroutine</td><td>A routine that runs across several frames, used to wait for animations before the next step.</td></tr>
+<tr><td>Tween / easing</td><td>Interpolating a value over time along an acceleration curve; the project uses DOTween so every change is a smooth transition.</td></tr>
+<tr><td>CanvasGroup</td><td>A Unity UI component that controls the opacity and interactivity of a whole group of UI; used to fade the menu and popups.</td></tr>
+<tr><td>9-slice</td><td>Splitting a frame image into 9 parts so the middle stretches while the rounded corners keep their shape.</td></tr>
+<tr><td>Game state</td><td>The state controlling the game: Busy, PlayerMove, GameOver.</td></tr>
+<tr><td>PlayerPrefs</td><td>Unity's simple key-value store, used for best scores, the current level and settings.</td></tr>
+</table>
+
+<h1>CONTENTS</h1>
+<ol>
+<li>Part 1: Overview</li>
+<li>Part 2: Game design</li>
+<li>Part 3: User interface, art and audio</li>
+<li>Part 4: Project structure and assets</li>
+<li>Part 5: Architecture and implementation</li>
+<li>Part 6: Testing, packaging and future work</li>
+<li>Part 7: Player guide and project guide</li>
+<li>Appendix: Tools, asset sources and references</li>
+</ol>
+<p class="small">Page numbers can be updated automatically in Word after opening and editing the document.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PART 1: OVERVIEW</h1>
+<h2>1.1. Why this game</h2>
+<p>Match-3 rules are easy to understand, but the code behind them contains many problems that suit a game programming course: managing a grid, reading player input, recognising match shapes, resolving chain reactions, keeping animation in step with game logic, and checking win and loss conditions. The scope is large enough to practise splitting responsibilities between the parts of a Unity project, and leaves room to practise UI and effects design.</p>
+<h2>1.2. Target players and intended experience</h2>
+<p>The game is aimed at adults who like relaxing puzzles. The design choices therefore favour calm and ease of play: no countdown timer, a gentle hint after 6 seconds without input, tap-tap swapping as an alternative to dragging, large outlined text with clear contrast, effects that stand out without startling, slow background music and soft sounds (music box, bells, snow). Every on-screen change is a smooth transition; nothing appears or disappears abruptly.</p>
+<h2>1.3. Scope</h2>
+<p>The project contains a square-grid game screen, a set of levels and a home screen. The player can drag a gem to a neighbouring cell, or tap a gem and then a neighbour. The goal of each level is to reach the target score within the move limit. A level asset configures width, height, the gem types used, the type of each cell, fixed gems and pre-placed special gems, the move count and the target score.</p>
+<p>The shop and the coin and heart counters in the top bar are a <b>mock UI</b> for the UI-design part of the assignment: they respond when pressed but have no purchase logic. The Achievements and Challenge tabs are locked. The parts of the home screen with real logic are the leaderboard (it stores the player's best score) and the settings panel.</p>
+<h2>1.4. Goals</h2>
+<ul>
+<li>Build the board from the level config, with no ready-made matches at the start and always at least one possible move.</li>
+<li>Let the player swap two neighbouring gems, and undo the swap if nothing happens.</li>
+<li>Recognise matches by shape (lines of 3, 4, 5, L/T/+ shapes, 2×2 squares) and create the matching special gem.</li>
+<li>Fire special gems, combos and chain reactions wave by wave, and score them correctly.</li>
+<li>Lock input while the game is resolving so data and visuals always agree.</li>
+<li>Play a set of levels in order, looping back to the first, with a level editor to design them.</li>
+<li>Build the home screen, mock shop, leaderboard and settings in one consistent Christmas UI kit.</li>
+<li>Keep data and config out of the code: every number, image and sound can be changed in the Inspector.</li>
+</ul>
+<h2>1.5. Technology used</h2>
+<table>
+<tr><th style="width:30%">Technology / component</th><th>Role</th></tr>
+<tr><td>Unity 6 and C#</td><td>Scenes, GameObjects, components, game logic and editor tools.</td></tr>
+<tr><td>ScriptableObject</td><td>Levels, gem types, cell types; three config files: <code>Match3Config</code> (rules, scores, timings), <code>Match3VfxConfig</code> (special-gem art, effects, board colours), <code>Match3AudioConfig</code> (sounds, music).</td></tr>
+<tr><td>DOTween</td><td>All motion and transitions: swaps, clears, falls, menus, popups, tab sliding, camera moves between levels, score count-up, music fades.</td></tr>
+<tr><td>Unity UI (uGUI) and TextMesh Pro</td><td>HUD, home screen, popups; Lilita One font with an outline and drop shadow.</td></tr>
+<tr><td>ParticleSystem</td><td>Background snowfall, menu snow, shards, sparkles, blast effects.</td></tr>
+<tr><td>PlayerPrefs</td><td>Best score per level, current position in the level set, music / sound / vibration state.</td></tr>
+<tr><td>Figma (design)</td><td>The MerryXmatch-3 logo and the UI kit (icons, buttons, frames, heart packs), exported as PNG.</td></tr>
+<tr><td>ElevenLabs (audio)</td><td>Generated the 16 sound-effect groups and 2 Christmas music tracks.</td></tr>
+<tr><td>Python + Pillow</td><td>Draws the effect textures, special-gem overlays and backgrounds (<code>Tools/gen_xmas_textures.py</code>).</td></tr>
+</table>
+</div>
+
+<div class="pagebreak">
+<h1>PART 2: GAME DESIGN</h1>
+<h2>2.1. Concept</h2>
+<p>The player arranges gems of the same kind into lines in a quiet Christmas-night scene. Every move counts because moves are limited; creating and combining special gems is the main way to score high. The pace is slow, with no time pressure.</p>
+<h2>2.2. Core loop</h2>
+<ol>
+<li>Look at the board; after 6 seconds without input the game gently hints at a move.</li>
+<li>Drag a gem to a neighbouring cell, or tap the gem and then tap a neighbour.</li>
+<li>If the swap makes no match and involves no special gem, both gems go back; no move is used.</li>
+<li>If a match forms or a special gem fires: one move is used, gems are cleared, points are added, and a special gem is created if the match has the right shape.</li>
+<li>Special gems hit by a blast fire in the next wave (chain reaction).</li>
+<li>Gems fall, new gems drop in; matches that form by themselves are resolved with a rising score multiplier.</li>
+<li>Reaching the target wins at once and plays the finale; running out of moves below the target loses. If no moves are left, the board shuffles.</li>
+</ol>
+<h2>2.3. Rules</h2>
+<ul>
+<li>Matches are recognised by gem kind (GemType). The rainbow bauble (colour bomb) does not take part in normal matches.</li>
+<li>A valid match is at least 3 adjacent gems in one row or column, or a 2×2 square of the same kind.</li>
+<li>Only two cells that are horizontal or vertical neighbours can be swapped. Cells outside the board, empty cells and blocked cells are not valid targets.</li>
+<li>Swapping a special gem with any gem fires the special gem at once from the cell it just moved into, with no match needed (option <code>swapFiresSpecials</code>; when it is off the strict rule applies: special gems only fire when matched).</li>
+<li>The player wins as soon as the target score is reached, and loses when moves run out below the target.</li>
+</ul>
+<h2>2.4. Special gems</h2>
+<table>
+<tr><th style="width:22%">Match</th><th style="width:28%">Creates</th><th>Effect</th></tr>
+<tr><td>4 in a line</td><td>Striped gem (line bomb)</td><td>A horizontal match makes a gem that clears a column, a vertical match one that clears a row (can be flipped with <code>lineBombPerpendicularToMatch</code>). A glowing comet runs along the cleared line.</td></tr>
+<tr><td>L, T or + shape</td><td>Gift box (square bomb)</td><td>Blasts the 3×3 area around it (radius set by <code>squareBombRadius</code>).</td></tr>
+<tr><td>5 in a line</td><td>Rainbow bauble (colour bomb)</td><td>Swap with any gem: clears every gem of that kind on the board.</td></tr>
+<tr><td>2×2 square</td><td>Snowflake (seeker)</td><td>Clears a plus shape around itself, then flies to a random gem and clears it.</td></tr>
+</table>
+<h2>2.5. Combos (swapping two special gems)</h2>
+<table>
+<tr><th style="width:35%">Pair</th><th>Result</th></tr>
+<tr><td>Stripe + stripe</td><td>Clears the whole row and the whole column.</td></tr>
+<tr><td>Stripe + gift box</td><td>Clears 3 rows and 3 columns.</td></tr>
+<tr><td>Gift box + gift box</td><td>Blasts a 5×5 area.</td></tr>
+<tr><td>Snowflake + snowflake</td><td>Launches 3 snowflakes.</td></tr>
+<tr><td>Snowflake + stripe / gift box</td><td>The snowflake carries that blast to where it lands.</td></tr>
+<tr><td>Rainbow + another special</td><td>Every gem of the other gem's colour becomes that special and they all fire.</td></tr>
+<tr><td>Rainbow + rainbow</td><td>Clears the whole board.</td></tr>
+</table>
+<h2>2.6. Scoring</h2>
+<ul>
+<li>Match: gems × 600 × multiplier (1 for a match of 3; 2 for 4; 3 for 5 or more, or an L/T shape).</li>
+<li>Gems cleared by a blast: 300 points each.</li>
+<li>Cascades: each cascade step within one move adds 0.5 to the multiplier (×1, ×1.5, ×2 …), up to ×3.</li>
+<li>Each match group is scored on its own and shows a floating score where it was.</li>
+<li>Finale: +500 points per remaining move, plus the points from the striped gems it fires.</li>
+</ul>
+<p class="note"><b>Examples:</b> a match of 3 = 3 × 600 × 1 = 1,800 points; a match of 4 = 4 × 600 × 2 = 4,800 points; an L-shaped match of 5 = 5 × 600 × 3 = 9,000 points. A gift box clearing the 8 gems around it = 8 × 300 = 2,400 points (verified in Play Mode, Figure 11). All multipliers are in <code>Match3Config.asset</code>.</p>
+<h2>2.7. Parts of the game screen</h2>
+<table>
+<tr><th style="width:25%">Part</th><th>Function</th></tr>
+<tr><td>Board</td><td>A grid whose width and height come from the level asset, on a dark rounded panel so gems and effects stand out.</td></tr>
+<tr><td>Normal / blocked cells</td><td>Normal cells hold gems; blocked cells show as see-through holes and never hold a gem.</td></tr>
+<tr><td>Normal gems</td><td>5 kinds: Star, Heart, Diamond, Hexa, Circle (<code>GemScriptableObj</code> assets).</td></tr>
+<tr><td>Special gems</td><td>Art drawn over the base gem: stripes, gift ribbon, rainbow bauble, snowflake.</td></tr>
+<tr><td>HUD</td><td>Moves left, current score, target score, level name, back-to-home button.</td></tr>
+<tr><td>Banner and popups</td><td>"Target reached!" banner; win popup (trophy) with a Next button to the next level (or Retry when the set has only one level); lose popup (heart) with a Retry button.</td></tr>
+</table>
+<h2>2.8. Controls</h2>
+<ul>
+<li><b>Drag:</b> press a gem, drag towards a neighbouring cell and release. The direction is the axis with the larger movement; the drag threshold is 0.3 cells (<code>dragThresholdInCells</code>).</li>
+<li><b>Tap twice:</b> tap a gem (it bounces softly to show it is selected), then tap a neighbouring gem to swap (<code>allowTapToSwap</code>).</li>
+<li>Pressing a UI button never affects the board.</li>
+<li>A hint appears after 6 seconds without input (<code>hintDelay</code>; 0 turns it off).</li>
+</ul>
+<h2>2.9. Level set</h2>
+<p>Levels are <code>LevelScriptableObj</code> assets in <code>Assets/ScriptableObjects/LevelSO</code>. The <b>Levels</b> list on "--- GameMaster" sets the play order: winning a level moves on to the next, and after the last level the set starts again from the first. If the list is empty or holds a single level, the game plays that one level as before. The current position is saved (<code>Match3_LevelIndex</code>), so reopening the game continues at the same level.</p>
+<table>
+<tr><th style="width:6%">#</th><th style="width:24%">Asset</th><th style="width:24%">Configuration</th><th>Design idea</th></tr>
+<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 moves; target 8,000; 4 gem kinds</td><td>Warm-up: open board, only 4 gem kinds so matches come easily; one striped gem waits in the middle to show what special gems do.</td></tr>
+<tr><td>2</td><td>level-2</td><td>5 × 5; 5 moves; target 10,000; centre cell blocked</td><td>The project's original level, with a fixed gem layout.</td></tr>
+<tr><td>3</td><td>Level_03_ChristmasTree</td><td>7 × 9; 20 moves; target 20,000; 5 gem kinds</td><td>Tree-shaped board (tiers of branches and a trunk made from blocked cells); a rainbow bauble is the star on top.</td></tr>
+<tr><td>4</td><td>Level_04_SnowWreath</td><td>8 × 8; 22 moves; target 30,000; 5 gem kinds</td><td>A wreath: rounded corners, a 2×2 hole in the middle and four snowflake seekers already placed.</td></tr>
+</table>
+<p>Shaped boards and pre-placed special gems are two common level-design techniques in the match-3 genre. The move counts and targets are starting values and <b>have not been balanced by playtesting</b>. When a level starts, <code>BoardGenerator</code> copies it into a runtime version so play never edits the original asset; "random" cells get a random gem each time, fixed gems stay as designed.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/level3_tree.jpg" alt="Level 3"><div class="caption">Figure 1. Level 3 - Christmas Tree</div></td>
+<td><img src="Docs/report-images/level4_wreath.jpg" alt="Level 4"><div class="caption">Figure 2. Level 4 - Snow Wreath</div></td>
+<td><img src="Docs/report-images/level_editor.jpg" alt="Level editor"><div class="caption">Figure 3. Level editor</div></td></tr>
+</table>
+</div>
+
+<div class="pagebreak">
+<h1>PART 3: USER INTERFACE, ART AND AUDIO</h1>
+<h2>3.1. Screen flow</h2>
+<p>The game opens on the <b>home screen</b> (Home tab). Pressing the "LEVEL 1" button (the name of the current level) fades the menu out and builds the board in waves. During play, the house button returns to the home screen. When a level ends a win or lose popup appears: Next on the win popup clears the board, glides the camera to the new board size and builds the next level; Retry on the lose popup rebuilds the same level. Every screen change uses CanvasGroup fades and eased tweens (for example the menu fades in over about 0.34 seconds).</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/home.jpg" alt="Home screen"><div class="caption">Figure 4. Home screen</div></td>
+<td><img src="Docs/report-images/shop.jpg" alt="Shop"><div class="caption">Figure 5. Shop (mock)</div></td>
+<td><img src="Docs/report-images/leaderboard.jpg" alt="Leaderboard"><div class="caption">Figure 6. Leaderboard</div></td></tr>
+</table>
+<h2>3.2. Home screen</h2>
+<ul>
+<li><b>Top bar:</b> the coin counter ("140") and heart counter ("5", "Full") are fixed mock values; tapping either opens the Shop tab. The red gear button opens Settings.</li>
+<li><b>Centre:</b> the MerryXmatch-3 logo floating slowly and the green "LEVEL 1" button (its text comes from the name of the current level in the set).</li>
+<li><b>Bottom tab bar</b>, in this order: Achievements (locked) → Shop → Home → Ranking → Challenge (locked). Tapping a tab slides the middle content left or right depending on its position, while the background stays put. A red tile glides under the selected tab; that tab's icon grows, lifts and shows its label.</li>
+<li><b>Locked tabs:</b> show a padlock near the top centre; tapping one wiggles the icon and a "Coming soon" text floats up and fades, always staying on screen.</li>
+</ul>
+<h2>3.3. Shop (mock)</h2>
+<p>Three pack cards: 3 hearts, 5 hearts, and unlimited hearts for 1 hour, each with a coin price button. Pressing a button gives feedback (bounce, click) but buys nothing. The cards fade in when the tab opens.</p>
+<h2>3.4. Leaderboard</h2>
+<p>A list of 10 fake players (editable in the <code>LeaderboardPage</code> Inspector) plus the player's own row, which uses the player's <b>real best score</b> for the current level, saved in PlayerPrefs when a level ends (win or lose). The list is re-sorted; the player's row is highlighted in gold; the top 3 get gold, silver and bronze medals. Before any game the player's row reads "Play to set a score!".</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/settings.jpg" alt="Settings"><div class="caption">Figure 7. Settings panel</div></td>
+<td><img src="Docs/report-images/specials.jpg" alt="Special gems"><div class="caption">Figure 8. Board with all four special gems</div></td>
+<td><img src="Docs/report-images/win_popup.jpg" alt="Win popup"><div class="caption">Figure 9. Win popup</div></td></tr>
+</table>
+<h2>3.5. Settings</h2>
+<p>Three switches: Music, Sound, Vibration. All of them work and are saved: turning music off fades it down to 0; turning sound off mutes the effects; vibration only runs on phones (on big blasts and on a win). While the settings panel is open, the menu snow fades out so the panel is easy to read.</p>
+<h2>3.6. Christmas UI kit</h2>
+<ul>
+<li>Designed in Figma (page "UI Kit"): 12 icons (coin, heart, gear, gingerbread house, gift, trophy, star medal, candy canes, padlock, music note, bell, snowflake phone) and 24 frames: green / red / gold buttons, counter pill, light / dark panels, leaderboard rows, tab bar, selected-tab tile, switches, close button, plus badge, title ribbon, 3 medals, avatar ring, snow cap, 3 heart packs. All of them are exported from Figma as PNG into <code>Assets/Textures/UI/{Icons,Frames,Shop}</code>; the frames are 9-sliced.</li>
+<li><b>Font:</b> Lilita One (SIL Open Font License) as a TMP font asset, with a material that adds a dark outline and a soft shadow so text reads on any background. Text on cream panels is deep red.</li>
+<li>The HUD, home button and win / lose popups (title ribbon, trophy / heart, green button) use the same kit. Every button has a soft press bounce (<code>UIButtonFeel</code>).</li>
+</ul>
+<h2>3.7. Logo, background and board</h2>
+<ul>
+<li><b>"MerryXmatch-3" logo</b> designed in Figma: a tilted gold "Merry", candy-red "Xmatch-3" with a green X and a gold "-3", a holly sprig, sparkles and snowflakes; exported as a transparent PNG to <code>Assets/Textures/Logo/logo_merryxmatch3.png</code>.</li>
+<li><b>Christmas-night background:</b> night sky → indigo → warm glow gradient, blurred string lights along the bottom, and the snowflake pattern at 35% opacity. The home screen uses the same style.</li>
+<li><b>Readable board:</b> navy cells in a checkerboard, a dark panel with a frosty rim, blocked cells as see-through holes. Colours are set in <code>Match3VfxConfig</code>.</li>
+<li><b>Snowfall:</b> light background snow (~4.5 flakes per second) behind the board; bigger, brighter snow on the menu, which fades out when play starts so it never covers the board.</li>
+</ul>
+<h2>3.8. Visual effects (VFX)</h2>
+<p>The effects are built in Unity: additive glows, short white flashes, shockwave rings, gem-coloured shards falling with gravity and spin, sparkles when a special gem forms, a glowing comet along a striped gem's blast, a charge-up (swell, brighten, wobble) before a special gem fires, floating scores, and a gentle camera nudge on big blasts (<code>cameraShake</code>; 0 turns it off). Each effect is a prefab in <code>Assets/FX/Prefabs/Match3</code>, with its timing and colour set on its <code>FxPlayer</code> component.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/charge.jpg" alt="Charge-up"><div class="caption">Figure 10. Gift box charging up before it fires</div></td>
+<td><img src="Docs/report-images/blast.jpg" alt="Blast"><div class="caption">Figure 11. 3×3 blast: flash, shards, +2,400 points</div></td>
+<td></td></tr>
+</table>
+<p class="small">Figures 10 and 11 were captured at 0.2× speed in Play Mode.</p>
+<h2>3.9. Smooth transitions</h2>
+<p>Every visible change is eased with DOTween; nothing pops in or vanishes: menu ↔ game (CanvasGroup fades), popups, banner, board build and exit waves, swaps, merging into a special gem, clearing (squash, shrink, fade), falling with a soft landing squash, refills, shuffles, the camera glide between levels, score count-up and music fades.</p>
+<h2>3.10. Audio</h2>
+<p>16 Christmas sound-effect groups with 3-4 takes each (music box, celesta, sleigh bells, soft snow): select, swap, swap back, match, special created, line blast, gift blast, rainbow blast, snowflake flight, combo, target reached, win, lose, button, gem appears, panel whoosh. There are also 2 calm 120-second music tracks that loop seamlessly. All of them were trimmed, levelled and converted to OGG. Each sound's takes, volume and pitch variation can be changed in <code>Match3AudioConfig</code>. Details in <code>Audio-work/SOUND.md</code>.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PART 4: PROJECT STRUCTURE AND ASSETS</h1>
+<h2>4.1. Folders</h2>
+<table>
+<tr><th style="width:34%">Folder</th><th>Main contents</th></tr>
+<tr><td><code>Assets/Scenes</code></td><td><code>Match3Gem.unity</code> (game) and <code>Match3Gem_LevelEditor.unity</code> (level editor).</td></tr>
+<tr><td><code>Assets/Scripts</code></td><td>Game flow, gameplay, UI, effects, editor tools and utilities.</td></tr>
+<tr><td><code>Assets/ScriptableObjects</code></td><td>Levels, gem types, cell types; <code>Config/</code> holds the 3 config files.</td></tr>
+<tr><td><code>Assets/Prefabs</code>, <code>Assets/FX/Prefabs/Match3</code></td><td>The gem prefab (<code>GemPrefab</code>), cell background, audio and effect prefabs.</td></tr>
+<tr><td><code>Assets/Textures/UI</code>, <code>/Logo</code>, <code>/XmasFX</code></td><td>The Figma UI kit, the logo, effect textures, special-gem art, backgrounds.</td></tr>
+<tr><td><code>Assets/Fonts</code></td><td>Lilita One, its TMP font asset and outline material.</td></tr>
+<tr><td><code>Assets/SFX/Xmas</code>, <code>Assets/SFX/Music</code></td><td>Christmas sound effects and music.</td></tr>
+<tr><td><code>Assets/Plugins</code></td><td>DOTween (Demigiant), Odin (Sirenix) and other plugins already in the project.</td></tr>
+<tr><td><code>Tools/</code></td><td>Python texture scripts; <code>Tools/qa/</code> Play Mode test scripts.</td></tr>
+<tr><td><code>Audio-work/</code></td><td>Sound cue list, prompts and audio notes.</td></tr>
+<tr><td><code>Docs/report-images/</code></td><td>Screenshots used in this report.</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Detailed technical notes on the changes (English).</td></tr>
+</table>
+<h2>4.2. Config files (edited in the Inspector, no code needed)</h2>
+<table>
+<tr><th style="width:34%">Asset</th><th>Contents</th></tr>
+<tr><td><code>Config/Match3Config.asset</code></td><td>Scores, multipliers, cascades, special-gem rules, win and finale rules, hints, tap-to-swap, drag threshold, all animation timings.</td></tr>
+<tr><td><code>Config/Match3VfxConfig.asset</code></td><td>Special-gem art, effect prefabs, tint colours per gem kind, board colours, camera shake.</td></tr>
+<tr><td><code>Config/Match3AudioConfig.asset</code></td><td>Each sound (several clips, volume, pitch variation), music and volumes.</td></tr>
+<tr><td><code>LevelSO/*.asset</code></td><td>Size, moves, target score, gem list, type of each cell, fixed gems and pre-placed special gems.</td></tr>
+<tr><td>"--- GameMaster" (scene)</td><td>The <b>Levels</b> list (play order, looped), the Next button text, the camera glide time between levels.</td></tr>
+</table>
+<h2>4.3. Main scripts</h2>
+<table>
+<tr><th style="width:34%">Script</th><th>Responsibility</th></tr>
+<tr><td><code>GameMaster.cs</code></td><td>Game flow: menu, score, moves, win / finale / lose, retry and next level, level set, music, best scores.</td></tr>
+<tr><td><code>-Board Management/BoardGameplay.cs</code></td><td>Rules: input, match-shape recognition, special gems, combos, blast waves, gravity, shuffle, hints, finale.</td></tr>
+<tr><td><code>-Board Management/BoardVisual.cs</code></td><td>Everything drawn on the board: tweens, effects, the board panel.</td></tr>
+<tr><td><code>-Board Management/BoardGenerator.cs</code></td><td>Runtime copy of the level, board generation, O(1) cell lookup, possible-move search.</td></tr>
+<tr><td><code>-Board Management/Match3Types.cs</code></td><td>Data types <code>MatchGroup</code>, <code>Activation</code>, <code>BlastKind</code>.</td></tr>
+<tr><td><code>GameUI.cs</code></td><td>HUD, menu, popups (including the Next / Retry label), banner (CanvasGroup fades), menu snow.</td></tr>
+<tr><td><code>-UI/HomeScreen.cs</code>, <code>TabButton.cs</code></td><td>Tab bar, page sliding, selected-tab tile, locked tabs.</td></tr>
+<tr><td><code>-UI/ShopPage.cs</code>, <code>LeaderboardPage.cs</code>, <code>SettingsPanel.cs</code>, <code>XmasToggle.cs</code></td><td>Mock shop, leaderboard, settings and switches.</td></tr>
+<tr><td><code>-UI/PlayerProgress.cs</code></td><td>Saves / reads best scores, the current level index and the vibration setting; vibrates on phones.</td></tr>
+<tr><td><code>-UI/FloatingText.cs</code>, <code>UIButtonFeel.cs</code></td><td>The floating "Coming soon" text; button press feel.</td></tr>
+<tr><td><code>-VFX/GemView.cs</code>, <code>FxPlayer.cs</code>, <code>ScorePopup.cs</code>, <code>SnowfallEffect.cs</code></td><td>One gem's look; the effect-prefab player; floating scores; snowfall.</td></tr>
+<tr><td><code>-Utils/SoundManager.cs</code></td><td>Plays sounds, music with fades, saves mute state.</td></tr>
+<tr><td><code>Editor/Match3XmasSetup.cs</code>, <code>Editor/Match3HomeUISetup.cs</code></td><td>Menus <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> and <b>Build Home UI</b>.</td></tr>
+<tr><td><code>Editor/Match3ExampleLevels.cs</code></td><td>Menu <b>Tools &gt; Match3 &gt; Create Example Levels</b>: builds the example levels from text layouts.</td></tr>
+<tr><td><code>LevelEditorTool.cs</code></td><td>Level editor (scene <code>Match3Gem_LevelEditor</code>): paints gems, special gems and cell types; switches between levels.</td></tr>
+</table>
+</div>
+
+<div class="pagebreak">
+<h1>PART 5: ARCHITECTURE AND IMPLEMENTATION</h1>
+<h2>5.1. Overall architecture</h2>
+<p>The code is split by responsibility: <code>GameMaster</code> coordinates; <code>BoardGenerator</code> and <code>CellData</code> hold the board's logical state; <code>BoardGameplay</code> applies the rules; <code>BoardVisual</code>, <code>GemView</code> and <code>FxPlayer</code> present the visuals; <code>GameUI</code> and the scripts in <code>-UI</code> present the interface. The rules never draw, and the drawing code never decides the rules. Every number lives in the ScriptableObject config files.</p>
+<table>
+<tr><th style="width:38%">Data flow</th><th>Meaning</th></tr>
+<tr><td>Level asset → BoardGenerator</td><td>Reads the config, makes the runtime copy, generates the board.</td></tr>
+<tr><td>BoardGameplay ↔ BoardGenerator</td><td>Reads / writes the gem and special type of each cell.</td></tr>
+<tr><td>BoardGameplay → BoardVisual</td><td>Requests the swap, merge, blast, fall, refill, shuffle and hint animations.</td></tr>
+<tr><td>BoardGameplay → GameMaster → GameUI</td><td>Adds score, uses moves, checks win / loss, shows popups.</td></tr>
+<tr><td>GameMaster → PlayerProgress → LeaderboardPage</td><td>Saves the best score and the position in the level set; the leaderboard reads the current level's score.</td></tr>
+</table>
+<h2>5.2. Starting a level</h2>
+<ol>
+<li><code>GameMaster</code> loads the configs, picks the current level from the level set, raises DOTween's tween capacity (big combos run hundreds of tweens), starts the music and shows the home screen.</li>
+<li>When play starts, <code>BoardGenerator.Init</code> copies the level into a runtime version and builds a <code>CellData[,]</code> array for O(1) cell lookup.</li>
+<li>Random cells get gems chosen so that there is no line of 3 and no 2×2 square at the start; fixed gems and pre-placed special gems are kept. If the board has no possible move, it is generated again with new random choices.</li>
+<li><code>BoardVisual</code> builds the panel, cells and gems in waves; the state then switches to PlayerMove.</li>
+</ol>
+<h2>5.3. Input and swapping</h2>
+<p><code>BoardGameplay.Update</code> reads input only in the PlayerMove state and when the pointer is not over a UI button. A drag becomes a direction using a threshold measured in cells; a tap-tap is recognised when the second gem is next to the selected one. After the swap:</p>
+<ul>
+<li>If both gems are special → the combo runs (<code>IESwapCombo</code>).</li>
+<li>If one gem is special and <code>swapFiresSpecials</code> is on → it fires from the cell it moved into; any match made by the other gem resolves after the blast and the refill.</li>
+<li>If there is a match → the match is resolved; otherwise the gems swap back and no move is used.</li>
+</ul>
+<h2>5.4. Match detection and choosing the special gem</h2>
+<ol>
+<li>Scan every row and column for runs of 3 or more gems of the same kind; scan every 2×2 square.</li>
+<li>Merge shapes that share a cell with a <b>union-find</b> (disjoint-set) structure. For example, a horizontal and a vertical run that cross become one L/T group.</li>
+<li>Choose the special gem by priority: longest run ≥ 5 → rainbow bauble; both horizontal and vertical runs → gift box; longest run = 4 → striped gem; only a 2×2 square → snowflake.</li>
+<li>Choose the "pivot" cell where the special appears: first the cell the player moved a gem into, then the crossing cell of an L/T, then the middle of the longest run; cells that already hold a special are skipped.</li>
+<li>Score each group on its own with its shape multiplier and cascade multiplier.</li>
+</ol>
+<h2>5.5. Wave-based activation and chain reactions</h2>
+<p><code>IEProcessActivations</code> processes a list of activations (<code>Activation</code>: blast kind, origin cell, colour) wave by wave. In each wave the special gems charge up, the set of cleared cells is computed with a delay by distance (so the blast spreads outwards), 300 points per gem are added and the effects play. Special gems inside the blast area that have not fired yet are queued for the next wave. The loop ends when no new activations appear; only then does the board fall and refill.</p>
+<h2>5.6. Gravity, refill and cascades</h2>
+<p><code>IECollapse</code> works column by column: gems fall into empty cells (skipping blocked cells), and new gems spawn just above the column's top open cell, so on shaped boards they do not cross the blocked rows above it (for example the top of the Christmas tree). Fall time scales with distance (<code>fallSpeed</code>, cells per second) with a soft landing squash. The board is then scanned again; new matches resolve with the cascade index raised by 1, until the board is still.</p>
+<h2>5.7. Score, moves, state and level end</h2>
+<table>
+<tr><th style="width:20%">State</th><th>Meaning</th></tr>
+<tr><td><code>Busy</code></td><td>Starting up or running logic / animation; input is locked.</td></tr>
+<tr><td><code>PlayerMove</code></td><td>The board is still; the player may act.</td></tr>
+<tr><td><code>GameOver</code></td><td>The level has ended.</td></tr>
+</table>
+<p>After each move <code>GameMaster.OnTurnResolved</code> checks: target reached → "Target reached!" banner, finale (<code>IEPlayFinale</code>: up to 12 gems become striped gems and fire, +500 per remaining move), best score saved, win popup; moves used up below the target → score saved, lose popup. Every game has a session number: on Retry or Next the old coroutines are stopped, so a popup from an earlier session can never appear late.</p>
+<h2>5.8. Hints and shuffling</h2>
+<p><code>BoardGenerator.FindPossibleMove</code> tries every pair of neighbouring cells (including swaps with special gems) to find a valid move. The hint uses it after the idle delay; when no move is left, the board is shuffled (guaranteeing no ready-made matches and at least one move) with a shuffle animation.</p>
+<h2>5.9. Visual layer</h2>
+<p><code>GemView</code> handles one gem's look: base sprite, special-gem overlay, selection frame, charge-up and clear effects. <code>FxPlayer</code> is a generic player for effect prefabs (delay, fade, scale, tint per gem kind). Effect particles are destroyed when finished so they never pile up. Because the project uses Linear colour space, the particle materials use a 0.7354 tint so they do not render dark.</p>
+<h2>5.10. Home screen</h2>
+<ul>
+<li><b>Page sliding:</b> page <i>i</i> sits at anchors (i,0)-(i+1,1) inside a content area; selecting a tab tweens the content to −i × the viewport width. The red tile under the tabs tweens its anchors to the selected tab.</li>
+<li><b>Locked tabs:</b> <code>TabButton.Nudge</code> wiggles the icon; <code>FloatingText.Spawn</code> creates the floating text, clamped inside the screen.</li>
+<li><b>Leaderboard:</b> merges the fake list with the real score from <code>PlayerProgress</code> (key <code>Match3_Best_&lt;level name&gt;</code>), sorts it in descending order and reuses the UI rows.</li>
+<li><b>Settings:</b> <code>XmasToggle</code> cross-fades the track colour and slides the knob; the state is saved in <code>Match3_MusicOn</code>, <code>Match3_SoundOn</code>, <code>Match3_VibrationOn</code>.</li>
+</ul>
+<h2>5.11. Level set and moving between levels</h2>
+<ul>
+<li><code>GameMaster.SelectLevel(i)</code> picks level <i>i mod n</i> from the list; when the list is empty it uses the <code>m_selectedLevel</code> field as before.</li>
+<li>On a win (when the set has 2 or more levels) the next level's index is saved to PlayerPrefs straight away, and the win popup's button becomes "Next" (<code>GameUI.SetWinButtonText</code>).</li>
+<li>Pressing Next: the old board leaves in a wave, the new level is selected, the home button text is updated, the camera tweens its position and size (<code>DOMove</code>, <code>DOOrthoSize</code>, 0.6 seconds) to fit the new board, the background snow follows the camera on its own, then the new board is built.</li>
+<li>Special gems placed in a level show as soon as the board is built: the special overlay's breathing glow pauses while the gem fades in and restarts once it has appeared.</li>
+</ul>
+<h2>5.12. Editor tools</h2>
+<ul>
+<li><b>Tools &gt; Match3 &gt; Setup Xmas Polish:</b> creates whatever is missing (configs, materials, effect prefabs, gem prefab, snow, banner, background, logo) and only fills empty fields, so it never overwrites the user's changes.</li>
+<li><b>Tools &gt; Match3 &gt; Build Home UI:</b> builds the home screen and applies the UI kit and font to the HUD / popups; only builds what is missing (delete "BottomBar" under MainMenuRoot to rebuild).</li>
+<li><b>Tools &gt; Match3 &gt; Create Example Levels:</b> builds the example levels from text layouts in <code>Match3ExampleLevels.cs</code> (one line per board row: <code>.</code> random gem, <code>#</code> blocked cell, a letter is a fixed gem, a suffix is a special gem); it only creates assets that do not exist yet and fills the Levels list if it is empty.</li>
+<li><b>LevelEditorTool</b> (scene <code>Match3Gem_LevelEditor</code>, used in Play Mode): paints gems, special gems and cell types with keys and the mouse; fills the whole board at once; reloads after a size change; switches between the levels of a list; draws the board in the game's colours and saves the asset when switching level or stopping Play Mode. Keys are listed in section 7.4.</li>
+</ul>
+</div>
+
+<div class="pagebreak">
+<h1>PART 6: TESTING, PACKAGING AND FUTURE WORK</h1>
+<h2>6.1. Tests carried out</h2>
+<p>Tests were run in the Unity Editor in Play Mode with the scripts in <code>Tools/qa/</code> (they lay out a board and make one real swap through <code>BoardGameplay</code>), together with camera captures and Console checks.</p>
+<table>
+<tr><th style="width:6%">#</th><th style="width:40%">Test</th><th>Result</th></tr>
+<tr><td>1</td><td>Creating a striped gem, gift box, rainbow bauble and snowflake</td><td>Pass</td></tr>
+<tr><td>2</td><td>Snowflake firing and flight</td><td>Pass</td></tr>
+<tr><td>3</td><td>Combos stripe + gift box, rainbow + stripe, rainbow × 2</td><td>Pass</td></tr>
+<tr><td>4</td><td>Swapping a striped gem with a normal gem (no match) → row cleared, 1,500 points, 1 move used</td><td>Pass</td></tr>
+<tr><td>5</td><td>Swapping a gift box with a normal gem → flash, shockwave, shards, +2,400 points (8 gems × 300)</td><td>Pass</td></tr>
+<tr><td>6</td><td>Score for each case, finale and win popup</td><td>Pass</td></tr>
+<tr><td>7</td><td>Retry: stops the old sequence, rebuilds the board</td><td>Pass</td></tr>
+<tr><td>8</td><td>Menu fade-in (~0.34 s, sine easing); menu snow fade-in (~0.65 s); hint</td><td>Pass</td></tr>
+<tr><td>9</td><td>Home screen (portrait 9:16): Home / Shop / Leaderboard pages, tab sliding, selected tile and labels</td><td>Pass</td></tr>
+<tr><td>10</td><td>Locked tabs: "Coming soon" stays on screen; tapping coins / hearts opens the Shop</td><td>Pass</td></tr>
+<tr><td>11</td><td>Leaderboard: test score 30,000 → player ranked 5th, highlighted (the test score was then deleted)</td><td>Pass</td></tr>
+<tr><td>12</td><td>Settings: music off → volume fades from 0.35 to 0 and is saved; vibration saved; switching back on restores them</td><td>Pass</td></tr>
+<tr><td>13</td><td>HUD, win popup, home button returns to the Home tab; the Figma UI kit shows with correct 9-slicing</td><td>Pass</td></tr>
+<tr><td>14</td><td>Level set: home shows "LEVEL 1"; win → "Next" button → Level 2 → Level 3 (tree) → Level 4 (wreath) → back to Level 1; the camera fits each board size</td><td>Pass</td></tr>
+<tr><td>15</td><td>Pre-placed special gems show when the board is built (stripe in Level 1, rainbow in Level 3, 4 snowflakes in Level 4)</td><td>Pass (fixed a bug that hid the overlay at board build)</td></tr>
+<tr><td>16</td><td>A real move on Level 4: match, snowflake fires, gems fall around the centre hole, refill</td><td>Pass</td></tr>
+<tr><td>17</td><td>Level editor: loads the 4 levels, switches level, shows blocked cells, special gems and the key list</td><td>Pass</td></tr>
+<tr><td>18</td><td>Console during the runs above</td><td>0 errors from the game</td></tr>
+</table>
+<h2>6.2. Not yet tested</h2>
+<ul>
+<li>Listening to pick the best sound takes (levels were measured, not judged by ear).</li>
+<li>A frame-by-frame recording check (Unity Recorder).</li>
+<li>Phone resolutions other than portrait 9:16 and landscape 4:3.</li>
+<li>The difficulty of the example levels (moves, targets) has not been playtested; painting with real key presses in the level editor has not been tried on a physical keyboard (the underlying functions were exercised by script).</li>
+<li>A standalone build (Windows / Android) on a real device; vibration can only be checked on a phone.</li>
+</ul>
+<h2>6.3. Suggested manual test cases</h2>
+<table>
+<tr><th style="width:6%">#</th><th style="width:40%">Action</th><th>Expected result</th></tr>
+<tr><td>1</td><td>Open the scene, press Play, press "LEVEL 1".</td><td>The menu fades out, a 6×6 board builds in waves, the HUD shows 15 moves and a target of 8,000, with a striped gem in the middle.</td></tr>
+<tr><td>2</td><td>Swap two gems to make a line of 3.</td><td>The group clears, +1,800 points, one move used.</td></tr>
+<tr><td>3</td><td>Swap two gems that make no match.</td><td>Both gems go back; score and moves unchanged.</td></tr>
+<tr><td>4</td><td>Make a line of 4, an L shape, a line of 5, a 2×2 square.</td><td>A striped gem, gift box, rainbow bauble and snowflake appear respectively.</td></tr>
+<tr><td>5</td><td>Swap a special gem with a normal gem; swap two special gems.</td><td>Fires at once; combos as in table 2.5.</td></tr>
+<tr><td>6</td><td>Do nothing for 6 seconds.</td><td>A move is gently hinted.</td></tr>
+<tr><td>7</td><td>Reach the target with moves left.</td><td>Banner, finale, win popup with a Next button; the best score shows on the leaderboard; Next goes to the next level.</td></tr>
+<tr><td>8</td><td>Run out of moves below the target.</td><td>Lose popup; Retry rebuilds the board.</td></tr>
+<tr><td>9</td><td>On the home screen tap each tab, a locked tab, the coins, the hearts, the gear.</td><td>Slides the right way; "Coming soon"; opens the Shop; opens Settings.</td></tr>
+<tr><td>10</td><td>Turn music / sound off, leave Play Mode, run again.</td><td>The settings are kept.</td></tr>
+</table>
+<h2>6.4. Packaging</h2>
+<ol>
+<li>Open the project with Unity 6000.3.7f1 and wait for the import to finish.</li>
+<li>Open <code>Match3Gem.unity</code>; check that "--- GameMaster" has its Levels list and the three config files assigned.</li>
+<li>Run the cases in 6.3; check the Console has no errors.</li>
+<li>File &gt; Build Profiles: choose the platform (Android for phones, or Windows), add the <code>Match3Gem</code> scene, set portrait orientation and the product name.</li>
+<li>Build, run the build and check controls, UI, audio and vibration (on a phone).</li>
+</ol>
+<p class="note">No standalone build was made within the scope of this report; the steps above are the suggested process.</p>
+<h2>6.5. Assessment</h2>
+<p>The project has a complete modern match-3 loop: shape-based special gems, combos, chain reactions, cascades, a finale, hints and shuffling; a looping set of levels with shaped boards and a level editor; a home screen with tabs; and one consistent Christmas UI, effects and audio. Data, config and assets can all be changed in the Inspector. Limitations: the level set is short (4 levels) and not yet balanced, the shop and currency are mock-ups, and there is no device build yet.</p>
+<h2>6.6. Future work</h2>
+<ul>
+<li>More levels and a level-select screen (level map); playtesting to balance moves and targets.</li>
+<li>Level goals other than score (collecting, breaking ice …), and unlocking Achievements and Challenge.</li>
+<li>Real logic for coins, hearts and the shop if needed.</li>
+<li>Automated tests for match detection, scoring, gravity and board generation.</li>
+<li>Gems that fall down a column still pass visually over blocked cells in the middle of the column (as in the original code); diagonal falling could be added.</li>
+<li>Check the ElevenLabs plan's licence before a commercial release.</li>
+</ul>
+<h2>6.7. Conclusion</h2>
+<p>MerryXmatch-3 is a Unity 2D project that practises a full match-3 puzzle game: from the grid data structure, shape recognition with union-find and wave-based blast resolution, to a level set, a multi-tab interface, effects and audio. Separating rules, visuals, UI and config into their own parts keeps the project easy to read, test and extend.</p>
+</div>
+
+<div class="pagebreak">
+<h1>PART 7: PLAYER GUIDE AND PROJECT GUIDE</h1>
+<h2>7.1. How to play</h2>
+<ol>
+<li>On the home screen, press the green <b>LEVEL</b> button to start the current level.</li>
+<li><b>Swap gems:</b> drag a gem to the next cell, or tap a gem and then tap its neighbour.</li>
+<li>Line up 3 or more gems of the same kind in a row or column to clear them and score.</li>
+<li>Make special gems: 4 in a line → striped gem; L or T shape → gift box; 5 in a line → rainbow bauble; 2×2 square → snowflake.</li>
+<li>Swap a special gem with any gem to fire it at once. Swap two special gems together for a combo.</li>
+<li>Reach the target score (top of the screen) before you run out of moves to win. Leftover moves become bonus points. Press <b>Next</b> for the next level; after the last level the set starts again from the first.</li>
+<li>Stuck? Just wait: after a few seconds the game hints at a move.</li>
+<li>The house button at the top right returns to the home screen. <b>Retry</b> on the popup plays again.</li>
+<li>Home screen: <b>Shop</b> (mock), <b>Ranking</b> (see your best score), and the gear to switch music, sound and vibration on or off.</li>
+</ol>
+<h2>7.2. Opening and running the project</h2>
+<ol>
+<li>Install Unity Hub and Unity <b>6000.3.7f1</b>.</li>
+<li>Clone the repository (or unzip it), then in Unity Hub choose <b>Add project from disk</b> and select the <code>Match3FinalYear</code> folder.</li>
+<li>Open the scene <code>Assets/Scenes/Match3Gem.unity</code>.</li>
+<li>In the Game window choose a portrait aspect (for example 1080×1920 or 9:16) to see the UI as designed.</li>
+<li>Press Play.</li>
+</ol>
+<h2>7.3. Changing rules, scores and timings (no code)</h2>
+<p>Select <code>Assets/ScriptableObjects/Config/Match3Config.asset</code> and edit it in the Inspector. Commonly used fields:</p>
+<table>
+<tr><th style="width:36%">Field</th><th>Meaning</th></tr>
+<tr><td><code>scorePerGem</code>, <code>match3/4/5Multiplier</code></td><td>Points per gem and multipliers by match size.</td></tr>
+<tr><td><code>scorePerBlastedGem</code></td><td>Points per gem cleared by a blast.</td></tr>
+<tr><td><code>cascadeBonusStep</code>, <code>maxCascadeMultiplier</code></td><td>Cascade multiplier step and cap.</td></tr>
+<tr><td><code>swapFiresSpecials</code></td><td>On: swapping a special gem fires it. Off: it must be matched to fire.</td></tr>
+<tr><td><code>squareMatchCreatesSeeker</code></td><td>Whether a 2×2 square creates a snowflake.</td></tr>
+<tr><td><code>winWhenTargetReached</code>, <code>playBonusFinale</code>, <code>finaleBonusPerMove</code></td><td>Win rule and finale.</td></tr>
+<tr><td><code>hintDelay</code>, <code>allowTapToSwap</code>, <code>dragThresholdInCells</code></td><td>Player assistance.</td></tr>
+<tr><td>Timing group</td><td>Durations of swaps, clears, falls, blast waves and the board build.</td></tr>
+</table>
+<h2>7.4. Level set and level editor</h2>
+<p><b>Setting up the level set:</b> select "--- GameMaster" in the <code>Match3Gem</code> scene and, under <b>Levels</b>, drag level assets in the order they should be played (add, remove or reorder freely). An empty list or a single level plays one level as before. To start again from the first level while testing, delete the PlayerPrefs key <code>Match3_LevelIndex</code> (Edit &gt; Clear All PlayerPrefs).</p>
+<p><b>Creating a new level:</b> right-click in <code>Assets/ScriptableObjects/LevelSO</code> &gt; Create &gt; My Scriptable Obj &gt; Level; fill in the name, size, moves, target score, gem list (4 kinds for an easy level, 5 for a harder one), the random gem and the two cell types (DefaultCell, BlockedCell). Or duplicate an example level (Ctrl+D) and edit it. <b>Tools &gt; Match3 &gt; Create Example Levels</b> rebuilds any example level that was deleted.</p>
+<p><b>Level editor:</b> open the scene <code>Match3Gem_LevelEditor</code>, select the object with <code>LevelEditorTool</code>, assign the level to edit (and a Levels list to switch quickly), press Play, then hover a cell and use the keys:</p>
+<table>
+<tr><th style="width:26%">Key</th><th>Effect</th></tr>
+<tr><td>1 - 5</td><td>Place a gem, in the order of the level's gem list (hold the key and sweep the mouse to paint several cells).</td></tr>
+<tr><td>6 or 0</td><td>"Random" cell: gets a random gem each time the level starts.</td></tr>
+<tr><td>H / V</td><td>Horizontal / vertical striped gem.</td></tr>
+<tr><td>B / C / S</td><td>Gift box / rainbow bauble / snowflake.</td></tr>
+<tr><td>N</td><td>Remove the cell's special gem.</td></tr>
+<tr><td>Right click / Tab</td><td>Paint the selected cell type (normal, blocked) / change cell type.</td></tr>
+<tr><td>G</td><td>Fill the whole board with fixed random gems that make no ready-made match.</td></tr>
+<tr><td>F</td><td>Set every open cell to "random" (a new layout each play).</td></tr>
+<tr><td>X</td><td>Remove every special gem.</td></tr>
+<tr><td>L</td><td>Reload the level (after changing its size or gem list in the Inspector).</td></tr>
+<tr><td>[ / ]</td><td>Previous / next level of the list.</td></tr>
+</table>
+<p>Changes are written straight into the asset and saved when you switch level or stop Play Mode.</p>
+<h2>7.5. Replacing art, sounds and the logo</h2>
+<ul>
+<li><b>UI:</b> overwrite the PNG with the same name in <code>Assets/Textures/UI/{Icons,Frames,Shop}</code>. The <code>.meta</code> file keeps the sprite links and 9-slice borders, so nothing needs re-assigning. The source designs are in the Figma file "MerryXmatch-3 Logo", page "UI Kit"; every frame already has PNG export settings.</li>
+<li><b>Logo:</b> edit it in Figma and export the logo frame as PNG over <code>Assets/Textures/Logo/logo_merryxmatch3.png</code>.</li>
+<li><b>Effects and special-gem art:</b> replace the PNGs in <code>Assets/Textures/XmasFX</code> (or run <code>python Tools/gen_xmas_textures.py --force</code> again); prefabs and colours are in <code>Match3VfxConfig.asset</code>.</li>
+<li><b>Sounds:</b> open <code>Match3AudioConfig.asset</code> and drag other clips (from <code>Assets/SFX/Xmas</code>) into each entry, adjusting volume and pitch variation; the music is set here too.</li>
+<li><b>Font:</b> <code>Assets/Fonts/LilitaOne SDF.asset</code> and the outline material <code>LilitaOne SDF - Outline.mat</code>.</li>
+</ul>
+<h2>7.6. Rebuilding missing parts</h2>
+<ul>
+<li>Delete an asset / object created by the tools, then run <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> to rebuild it; the tool never overwrites values you changed.</li>
+<li>To rebuild the home screen: delete "BottomBar" under MainMenuRoot, then run <b>Tools &gt; Match3 &gt; Build Home UI</b>.</li>
+</ul>
+<h2>7.7. Test tools (for developers)</h2>
+<p>In Play Mode the C# scripts in <code>Tools/qa/</code> can be run with the Unity CLI (<code>unity</code>) or Unity MCP (<code>script_eval</code>): <code>play.cs</code> presses the play button; <code>setboard.cs</code> lays out the board from <code>Tools/qa/board.txt</code> (letters S/H/D/X/C are gem kinds, suffixes h/v/b/c/s are special gems, the last line is the swap) and makes one real swap. Combine with a slower time scale to capture effects.</p>
+</div>
+
+<div class="pagebreak">
+<h1>APPENDIX: TOOLS, ASSET SOURCES AND REFERENCES</h1>
+<h2>A. Tools used (including AI)</h2>
+<table>
+<tr><th style="width:28%">Tool</th><th>Used for</th></tr>
+<tr><td>Claude Code (Anthropic)</td><td>Helped write the code for special gems, combos, effects, transitions, the home screen, the level set, the level editor and the editor tools; drove the Unity Editor through Unity MCP to test and take screenshots. The detailed change log is in <code>CLAUDE.md</code>.</td></tr>
+<tr><td>Figma (with Figma AI)</td><td>Designed the logo and the UI kit; the 12 icons and the holly sprig were generated with Figma's AI features and then edited in the design file.</td></tr>
+<tr><td>ElevenLabs</td><td>Generated the sound effects and music from prompts; prompts and levels are recorded in <code>Audio-work/</code>.</td></tr>
+<tr><td>Python + Pillow</td><td>Drew the effect textures, special-gem art and backgrounds by script.</td></tr>
+</table>
+<h2>B. Asset sources and licences</h2>
+<ul>
+<li>Fonts Lilita One and Mountains of Christmas (used in the logo): SIL Open Font License; licence file <code>Assets/Fonts/LilitaOne-OFL.txt</code>.</li>
+<li>DOTween (Demigiant), TextMesh Pro (Unity), Odin Inspector (Sirenix), CodeMonkey utilities, 2D Casual UI, FindReference2: already in the project.</li>
+<li>ElevenLabs audio: read the terms of the plan in use before a commercial release.</li>
+</ul>
+<h2>C. References</h2>
+<ul>
+<li>Source code: <code>Assets/Scripts/</code> (in particular <code>GameMaster.cs</code>, <code>LevelEditorTool.cs</code>, <code>-Board Management/</code>, <code>-UI/</code>, <code>-VFX/</code>, <code>Editor/</code>).</li>
+<li>Config: <code>Assets/ScriptableObjects/Config/</code>; levels: <code>Assets/ScriptableObjects/LevelSO/</code>.</li>
+<li>Technical notes: <code>CLAUDE.md</code>; audio notes: <code>Audio-work/SOUND.md</code>.</li>
+<li>Figma file: "MerryXmatch-3 Logo" (logo and the "UI Kit" page).</li>
+<li>Package manifest: <code>Packages/manifest.json</code>.</li>
+<li>Reference PDF supplied by the user: "Báo cáo Lập trình Game cơ bản - Hotpot Loop" (Basic Game Programming Report - Hotpot Loop).</li>
+</ul>
+</div>
+</body>
+</html>
