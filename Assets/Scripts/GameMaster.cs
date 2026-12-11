@@ -11,6 +11,8 @@ public class GameMaster : MonoBehaviour
     [SerializeField] BoardVisual m_boardVisual;
     [SerializeField] BoardGameplay m_boardGameplay;
     [SerializeField] GameUI m_gameUI;
+    [Tooltip("How-to-play pages, shown when a level with 'Show Guide' ticked starts")]
+    [SerializeField] GuidePanel m_guidePanel;
 
     [Header("--- Configs (swap or tune these assets in the Inspector)")]
     [SerializeField] Match3Config m_config;
@@ -162,6 +164,9 @@ public class GameMaster : MonoBehaviour
         m_gameUI.UpdateScore(m_currentScore);
 
         yield return StartCoroutine(m_boardVisual.IEBuildBoard());
+        // Level 1 (or any level with showGuide) opens the How-to-play guide; the board waits until it is closed
+        if (m_selectedLevel.showGuide && m_guidePanel != null)
+            yield return StartCoroutine(m_guidePanel.IEShow());
         SetGameState(GameState.PlayerMove);
     }
 

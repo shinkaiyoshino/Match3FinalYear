@@ -113,10 +113,13 @@ Layout follows a mobile match-3 home screen (no stars counter, no story button):
   delete that key (Edit > Clear All PlayerPrefs) to start from level 1 again. On Next the board leaves, the camera
   tweens (`DOMove` + `DOOrthoSize`, `m_cameraReframeDuration`) to the new board size, then the new board is built.
 - **Example levels** (`Assets/ScriptableObjects/LevelSO`), current set order:
-  `Level_01_FirstSnow` (6x6, 15 moves, 8,000, 4 gem kinds, one preset line bomb) -> `level-2` (the original 5x5,
-  levelName now "Level 2"; its save key is still the asset name) -> `Level_03_ChristmasTree` (7x9 tree-shaped board,
-  colour bomb as the star) -> `Level_04_SnowWreath` (8x8 wreath, 2x2 hole, 4 preset seekers). Moves / targets are
-  starting values, not playtested. Built by **Tools > Match3 > Create Example Levels** (`Editor/Match3ExampleLevels.cs`)
+  `Level_01_FirstSnow` (6x6, 15 moves, 8,000, 4 gem kinds, one preset line bomb, showGuide) -> `level-2` (the
+  original 5x5, levelName now "Level 2"; its save key is still the asset name) -> `Level_03_ChristmasTree` (7x9
+  tree-shaped board, colour bomb as the star) -> `Level_04_SnowWreath` (8x8 wreath, 2x2 hole, 4 preset seekers) ->
+  `Level_05_SleighTracks` (8x8, two short walls, line bomb at each end) -> `Level_06_GingerbreadHouse` (8x9, two gift
+  boxes on the roof, windows, door) -> `Level_07_Snowman` (7x10, seeker eyes, one-cell neck, striped button) ->
+  `Level_08_StarryNight` (9x9 diamond, colour bomb centre, gift boxes on the points). Moves / targets are starting
+  values, not playtested. The menu appends newly created example levels to a non-empty GameMaster list. Built by **Tools > Match3 > Create Example Levels** (`Editor/Match3ExampleLevels.cs`)
   from text layouts (`.` random, `#` blocked, S/H/D/X/C fixed gem, suffix h/v/b/c/s special); only missing assets
   are created, and GameMaster's list is filled only when it is empty.
 - **Level editor** (`LevelEditorTool`, scene `Match3Gem_LevelEditor`, Play Mode): hover a cell, 1-5 gem, 6/0
@@ -127,6 +130,17 @@ Layout follows a mobile match-3 home screen (no stars counter, no story button):
 - Fixes found on the way: preset specials were invisible at board build (the special's pulse tween fought
   `GemView.Appear` over the overlay alpha; Appear now pauses it and restarts it after); refill gems now start just
   above each column's top open cell, so on shaped boards they don't fly across blocked rows.
+
+### How-to-play guide panel (Level 1)
+- `GuidePanel` ("GuidePanel" under the gameplay canvas, linked on "--- GameMaster" > `m_guidePanel`): pages of
+  title (on the ribbon) + picture + one line of text, a Next button ("Let's play!" on the last page, closes it), page
+  dots made from a template, an X to close. Opens with a fade + soft pop; page turns slide / fade the content.
+- Shown after the board is built when the level's `showGuide` is ticked (on for Level 1, every time it starts);
+  `GameMaster.InitiateGame` waits for `GuidePanel.IEShow()` before PlayerMove, the dim backdrop blocks the board.
+- 8 pages: swap, match 3, striped gem, gift box, rainbow bauble, snowflake, use your specials, reach the target.
+  Pictures `Assets/Textures/UI/Guide/guide_0*.png` are drawn by `Tools/gen_guide_images.py` from the gem sprites,
+  special overlays and Lilita One; edit titles / pictures / texts in the GuidePanel Inspector. Built by
+  `Match3HomeUISetup.BuildGuide` (Build Home UI) when no GuidePanel exists: delete it to rebuild.
 
 ### Audio (ElevenLabs)
 16 cues x 3-4 takes of Christmas SFX (music box, celesta, sleigh bells, soft snow) + 2 calm 120 s music loops,
@@ -165,6 +179,7 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 | `Assets/Scripts/Editor/XmasFxImportSettings.cs` | import rules for the FX textures / new audio folders |
 | `Assets/Scripts/Editor/Match3ExampleLevels.cs` | **Tools > Match3 > Create Example Levels** (layouts in the file) |
 | `Assets/Scripts/LevelEditorTool.cs` | level editor (scene `Match3Gem_LevelEditor`) |
+| `Assets/Scripts/-UI/GuidePanel.cs`, `Tools/gen_guide_images.py` | How-to-play guide panel and its pictures |
 | `Match3Game_Report_Source.html` / `_EN.html` | course report, Vietnamese / English (features, design, tests, player + project guide); screenshots in `Docs/report-images/` |
 
 ### Change things in the Inspector (no code)
@@ -224,6 +239,10 @@ Verified for the level set (Play Mode, forced wins + captures): home shows "LEVE
 Level 1 -> 2 -> 3 (tree) -> 4 (wreath) -> back to 1, camera fits each board; preset specials visible; a real move on
 the wreath (seeker chain, falls around the hole, refill); level editor loads / switches the 4 levels; 0 errors.
 Not verified: painting with real key presses in the level editor (functions called by script), level difficulty.
+
+Verified for the guide + levels 5-8: guide opens when Level 1 starts and the board waits, 8 pages via Next, the
+last page's "Let's play!" closes it and play starts, no guide on other levels; levels 5-8 build with their shapes
+and preset specials; a real move at Level 8's narrow point (gift fires, refill); 0 errors.
 
 ## 5. Open points
 - Example levels' moves / targets are not playtested (level 2's 10,000 is easy with specials).

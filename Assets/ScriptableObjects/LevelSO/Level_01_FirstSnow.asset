@@ -27,6 +27,7 @@ MonoBehaviour:
   goalType: 0
   moveAmount: 15
   targetScore: 8000
+  showGuide: 1
   levelCellList:
   - x: 0
     y: 5

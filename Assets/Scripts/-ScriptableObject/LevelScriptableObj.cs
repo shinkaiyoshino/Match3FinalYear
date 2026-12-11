@@ -13,5 +13,7 @@ public class LevelScriptableObj : ScriptableObject
     public GoalType goalType;
     public int moveAmount;
     public int targetScore;
+    [Tooltip("Show the How-to-play guide panel every time this level starts (Level 1)")]
+    public bool showGuide;
     public List<CellData> levelCellList;
 }

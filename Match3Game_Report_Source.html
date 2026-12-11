@@ -53,13 +53,13 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td>Nền tảng phát triển</td><td>Unity 6 (6000.3.7f1), Built-in Render Pipeline, 2D; mã viết bằng C#. Giao diện được dựng cho màn hình dọc (tỉ lệ 9:16) và vẫn hiển thị được ở màn hình ngang</td></tr>
 <tr><td>Scene chính</td><td><code>Assets/Scenes/Match3Gem.unity</code>; scene chỉnh level: <code>Assets/Scenes/Match3Gem_LevelEditor.unity</code></td></tr>
 <tr><td>Công nghệ, thư viện</td><td>Unity UI (uGUI), TextMesh Pro, ScriptableObject, DOTween, ParticleSystem; công cụ editor tự viết (menu <b>Tools &gt; Match3</b>)</td></tr>
-<tr><td>Phạm vi hiện thực</td><td>Bảng ô, đổi đá bằng kéo hoặc chạm, ghép và xóa, 5 loại đá đặc biệt và các tổ hợp (combo), phản ứng dây chuyền, tính điểm theo chuỗi ghép, giới hạn lượt, thắng ngay khi đạt mục tiêu kèm màn thưởng (finale), gợi ý nước đi, xáo bảng, bộ 4 level chơi nối tiếp và lặp lại (có bảng hình cây thông, vòng hoa), công cụ chỉnh level, màn hình chính có các tab (Cửa hàng mẫu, Bảng xếp hạng, Cài đặt), hiệu ứng hình ảnh, âm thanh và nhạc chủ đề Giáng sinh</td></tr>
+<tr><td>Phạm vi hiện thực</td><td>Bảng ô, đổi đá bằng kéo hoặc chạm, ghép và xóa, 5 loại đá đặc biệt và các tổ hợp (combo), phản ứng dây chuyền, tính điểm theo chuỗi ghép, giới hạn lượt, thắng ngay khi đạt mục tiêu kèm màn thưởng (finale), gợi ý nước đi, xáo bảng, bộ 8 level chơi nối tiếp và lặp lại (có bảng hình cây thông, vòng hoa, nhà bánh gừng, người tuyết…), bảng hướng dẫn cách chơi ở Level 1, công cụ chỉnh level, màn hình chính có các tab (Cửa hàng mẫu, Bảng xếp hạng, Cài đặt), hiệu ứng hình ảnh, âm thanh và nhạc chủ đề Giáng sinh</td></tr>
 </table>
 
 <h1>TÓM TẮT NỘI DUNG TRÒ CHƠI</h1>
 <p>MerryXmatch-3 là trò chơi ghép đá trên bảng ô vuông với không khí đêm Giáng sinh: tuyết rơi nhẹ, đèn trang trí và nhạc hộp nhạc êm dịu. Người chơi đổi chỗ hai viên đá kề nhau; khi có từ ba viên cùng loại trở lên nối thành hàng ngang hoặc dọc, nhóm đó được xóa và người chơi nhận điểm. Đá phía trên rơi xuống, đá mới được bổ sung và các nhóm ghép tự phát tiếp tục được xử lý.</p>
 <p>Những nhóm ghép lớn hoặc có hình dạng đặc biệt tạo ra <b>đá đặc biệt</b>: đá sọc xóa cả hàng hoặc cột, hộp quà nổ một vùng 3×3, quả châu cầu vồng xóa mọi viên cùng màu, bông tuyết bay đến một viên ngẫu nhiên. Đổi chỗ đá đặc biệt với một viên bất kỳ sẽ kích hoạt nó ngay; đổi hai đá đặc biệt với nhau tạo ra combo mạnh hơn.</p>
-<p>Game có bộ 4 level chơi theo thứ tự, hết level cuối thì quay lại level đầu; một số level có bảng hình dạng đặc biệt (cây thông, vòng hoa) và đá đặc biệt đặt sẵn. Mỗi màn có số lượt và điểm mục tiêu. Người chơi thắng ngay khi đạt mục tiêu; số lượt còn lại được đổi thành màn thưởng (các viên biến thành đá sọc và nổ, cộng thêm điểm). Hết lượt mà chưa đạt mục tiêu thì thua. Màn hình chính có thanh tab dưới cùng (Thành tựu, Cửa hàng, Trang chủ, Xếp hạng, Thử thách), bảng xếp hạng lưu điểm cao nhất của người chơi và bảng cài đặt bật/tắt nhạc, âm thanh, rung.</p>
+<p>Game có bộ 8 level chơi theo thứ tự, hết level cuối thì quay lại level đầu; nhiều level có bảng hình dạng đặc biệt (cây thông, vòng hoa, nhà bánh gừng, người tuyết, ngôi sao) và đá đặc biệt đặt sẵn. Mỗi lần bắt đầu Level 1, một bảng hướng dẫn gồm 8 trang (tiêu đề, hình minh họa, một dòng giải thích, nút Next) giới thiệu cách chơi. Mỗi màn có số lượt và điểm mục tiêu. Người chơi thắng ngay khi đạt mục tiêu; số lượt còn lại được đổi thành màn thưởng (các viên biến thành đá sọc và nổ, cộng thêm điểm). Hết lượt mà chưa đạt mục tiêu thì thua. Màn hình chính có thanh tab dưới cùng (Thành tựu, Cửa hàng, Trang chủ, Xếp hạng, Thử thách), bảng xếp hạng lưu điểm cao nhất của người chơi và bảng cài đặt bật/tắt nhạc, âm thanh, rung.</p>
 <p>Báo cáo mô tả thiết kế, cách tổ chức project, các thuật toán chính, kết quả kiểm thử đã thực hiện, đồng thời có phần hướng dẫn chơi và hướng dẫn sử dụng project (Phần 7).</p>
 
 <h1>THUẬT NGỮ</h1>
@@ -182,7 +182,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <li>Mỗi nhóm ghép được tính điểm riêng và hiện số điểm nổi tại vị trí của nhóm.</li>
 <li>Màn thưởng: +500 điểm cho mỗi lượt còn lại, cộng điểm từ các đá sọc được kích hoạt.</li>
 </ul>
-<p class="note"><b>Ví dụ:</b> ghép 3 viên = 3 × 600 × 1 = 1.800 điểm; ghép 4 viên = 4 × 600 × 2 = 4.800 điểm; ghép hình L gồm 5 viên = 5 × 600 × 3 = 9.000 điểm. Hộp quà nổ xóa 8 viên xung quanh = 8 × 300 = 2.400 điểm (kiểm chứng trong Play Mode, Hình 11). Tất cả hệ số nằm trong <code>Match3Config.asset</code>.</p>
+<p class="note"><b>Ví dụ:</b> ghép 3 viên = 3 × 600 × 1 = 1.800 điểm; ghép 4 viên = 4 × 600 × 2 = 4.800 điểm; ghép hình L gồm 5 viên = 5 × 600 × 3 = 9.000 điểm. Hộp quà nổ xóa 8 viên xung quanh = 8 × 300 = 2.400 điểm (kiểm chứng trong Play Mode, Hình 15). Tất cả hệ số nằm trong <code>Match3Config.asset</code>.</p>
 <h2>2.7. Các thành phần của màn chơi</h2>
 <table>
 <tr><th style="width:25%">Thành phần</th><th>Chức năng</th></tr>
@@ -204,16 +204,26 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <p>Level được lưu dạng asset <code>LevelScriptableObj</code> trong <code>Assets/ScriptableObjects/LevelSO</code>. Danh sách <b>Levels</b> trên "--- GameMaster" quy định thứ tự chơi: thắng một level thì sang level kế tiếp, hết level cuối thì quay lại level đầu. Nếu danh sách trống hoặc chỉ có một level, game chơi đúng một level như trước. Vị trí hiện tại được lưu (<code>Match3_LevelIndex</code>), nên mở lại game sẽ tiếp tục ở level đang chơi.</p>
 <table>
 <tr><th style="width:6%">#</th><th style="width:24%">Asset</th><th style="width:24%">Cấu hình</th><th>Ý tưởng thiết kế</th></tr>
-<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 lượt; mục tiêu 8.000; 4 loại đá</td><td>Màn khởi động: bảng mở, chỉ 4 loại đá nên dễ ghép; một đá sọc đặt sẵn ở giữa để người chơi thấy tác dụng của đá đặc biệt.</td></tr>
+<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 lượt; mục tiêu 8.000; 4 loại đá</td><td>Màn khởi động: bảng mở, chỉ 4 loại đá nên dễ ghép; một đá sọc đặt sẵn ở giữa để người chơi thấy tác dụng của đá đặc biệt. Bật <code>showGuide</code>: luôn mở bảng hướng dẫn cách chơi.</td></tr>
 <tr><td>2</td><td>level-2</td><td>5 × 5; 5 lượt; mục tiêu 10.000; ô giữa bị chặn</td><td>Level gốc của project, bố cục đá cố định.</td></tr>
 <tr><td>3</td><td>Level_03_ChristmasTree</td><td>7 × 9; 20 lượt; mục tiêu 20.000; 5 loại đá</td><td>Bảng hình cây thông (các tầng lá và thân cây tạo bằng ô bị chặn); quả châu cầu vồng là ngôi sao trên đỉnh.</td></tr>
 <tr><td>4</td><td>Level_04_SnowWreath</td><td>8 × 8; 22 lượt; mục tiêu 30.000; 5 loại đá</td><td>Vòng hoa: bo 4 góc, lỗ 2×2 ở giữa, 4 bông tuyết (seeker) đặt sẵn.</td></tr>
+<tr><td>5</td><td>Level_05_SleighTracks</td><td>8 × 8; 18 lượt; mục tiêu 25.000; 5 loại đá</td><td>Đường xe trượt: hai bức tường ngắn chia giữa bảng thành các làn; một đá sọc ngang ở mỗi đầu đường.</td></tr>
+<tr><td>6</td><td>Level_06_GingerbreadHouse</td><td>8 × 9; 20 lượt; mục tiêu 30.000; 5 loại đá</td><td>Nhà bánh gừng: mái nhọn với hai hộp quà trên nóc (đổi chúng với nhau để có combo 5×5), hai cửa sổ và cửa ra vào.</td></tr>
+<tr><td>7</td><td>Level_07_Snowman</td><td>7 × 10; 22 lượt; mục tiêu 35.000; 5 loại đá</td><td>Người tuyết: đầu có hai mắt bông tuyết, cổ hẹp một ô, thân tròn với một "cúc áo" đá sọc, chân đế rộng.</td></tr>
+<tr><td>8</td><td>Level_08_StarryNight</td><td>9 × 9; 25 lượt; mục tiêu 40.000; 5 loại đá</td><td>Ngôi sao hình thoi lớn: quả châu cầu vồng ở giữa, hộp quà ở bốn đỉnh.</td></tr>
 </table>
 <p>Bảng có hình dạng và đá đặc biệt đặt sẵn là hai kỹ thuật thiết kế level phổ biến của thể loại match-3. Số lượt và điểm mục tiêu là giá trị khởi đầu, <b>chưa được cân bằng bằng playtest</b>. Khi bắt đầu, <code>BoardGenerator</code> sao chép level sang bản runtime để việc chơi không sửa asset gốc; ô "random" nhận một viên ngẫu nhiên mỗi lần chơi, ô có đá cố định giữ nguyên.</p>
 <table class="figs">
 <tr><td><img src="Docs/report-images/level3_tree.jpg" alt="Level 3"><div class="caption">Hình 1. Level 3 - Cây thông</div></td>
 <td><img src="Docs/report-images/level4_wreath.jpg" alt="Level 4"><div class="caption">Hình 2. Level 4 - Vòng hoa tuyết</div></td>
 <td><img src="Docs/report-images/level_editor.jpg" alt="Level editor"><div class="caption">Hình 3. Công cụ chỉnh level</div></td></tr>
+</table>
+<table class="figs">
+<tr><td><img src="Docs/report-images/level5.jpg" alt="Level 5"><div class="caption">Hình 4. Level 5 - Đường xe trượt</div></td>
+<td><img src="Docs/report-images/level6.jpg" alt="Level 6"><div class="caption">Hình 5. Level 6 - Nhà bánh gừng</div></td>
+<td><img src="Docs/report-images/level7.jpg" alt="Level 7"><div class="caption">Hình 6. Level 7 - Người tuyết</div></td>
+<td><img src="Docs/report-images/level8.jpg" alt="Level 8"><div class="caption">Hình 7. Level 8 - Đêm đầy sao</div></td></tr>
 </table>
 </div>
 
@@ -222,9 +232,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.1. Luồng màn hình</h2>
 <p>Game mở vào <b>màn hình chính</b> (tab Trang chủ). Nhấn nút "LEVEL 1" (tên level đang chơi) để menu mờ dần và bảng chơi được dựng lên theo từng làn sóng. Trong màn chơi, nút hình ngôi nhà đưa người chơi về màn hình chính. Khi kết thúc màn, popup thắng/thua hiện ra: nút Next trên popup thắng gỡ bảng, camera lướt nhẹ tới kích thước bảng mới và dựng level kế tiếp; nút Retry trên popup thua dựng lại level đó. Mọi chuyển cảnh dùng CanvasGroup và tween có easing (ví dụ menu hiện dần trong khoảng 0,34 giây).</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/home.jpg" alt="Màn hình chính"><div class="caption">Hình 4. Màn hình chính</div></td>
-<td><img src="Docs/report-images/shop.jpg" alt="Cửa hàng"><div class="caption">Hình 5. Cửa hàng (mẫu)</div></td>
-<td><img src="Docs/report-images/leaderboard.jpg" alt="Bảng xếp hạng"><div class="caption">Hình 6. Bảng xếp hạng</div></td></tr>
+<tr><td><img src="Docs/report-images/home.jpg" alt="Màn hình chính"><div class="caption">Hình 8. Màn hình chính</div></td>
+<td><img src="Docs/report-images/shop.jpg" alt="Cửa hàng"><div class="caption">Hình 9. Cửa hàng (mẫu)</div></td>
+<td><img src="Docs/report-images/leaderboard.jpg" alt="Bảng xếp hạng"><div class="caption">Hình 10. Bảng xếp hạng</div></td></tr>
 </table>
 <h2>3.2. Màn hình chính</h2>
 <ul>
@@ -238,9 +248,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.4. Bảng xếp hạng</h2>
 <p>Danh sách 10 người chơi giả (có thể sửa trong Inspector của <code>LeaderboardPage</code>) cộng với dòng của người chơi, dùng <b>điểm cao nhất thật</b> của level, được lưu vào PlayerPrefs khi màn kết thúc (thắng hoặc thua). Danh sách được sắp xếp lại; dòng người chơi được tô vàng; top 3 có huy chương vàng, bạc, đồng. Khi chưa chơi lần nào, dòng người chơi ghi "Play to set a score!".</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/settings.jpg" alt="Cài đặt"><div class="caption">Hình 7. Bảng cài đặt</div></td>
-<td><img src="Docs/report-images/specials.jpg" alt="Đá đặc biệt"><div class="caption">Hình 8. Màn chơi với đủ 4 loại đá đặc biệt</div></td>
-<td><img src="Docs/report-images/win_popup.jpg" alt="Popup thắng"><div class="caption">Hình 9. Popup thắng</div></td></tr>
+<tr><td><img src="Docs/report-images/settings.jpg" alt="Cài đặt"><div class="caption">Hình 11. Bảng cài đặt</div></td>
+<td><img src="Docs/report-images/specials.jpg" alt="Đá đặc biệt"><div class="caption">Hình 12. Màn chơi với đủ 4 loại đá đặc biệt</div></td>
+<td><img src="Docs/report-images/win_popup.jpg" alt="Popup thắng"><div class="caption">Hình 13. Popup thắng</div></td></tr>
 </table>
 <h2>3.5. Cài đặt</h2>
 <p>Ba công tắc: Nhạc, Âm thanh, Rung. Tất cả đều hoạt động và được lưu: tắt nhạc làm nhạc nhỏ dần về 0; tắt âm thanh tắt hiệu ứng âm; rung chỉ chạy trên điện thoại (khi có vụ nổ lớn và khi thắng). Khi bảng cài đặt mở, tuyết trên menu mờ đi để bảng dễ đọc.</p>
@@ -260,14 +270,33 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.8. Hiệu ứng (VFX)</h2>
 <p>Hiệu ứng được dựng ngay trong Unity: quầng sáng cộng màu, chớp trắng ngắn, sóng xung kích lan ra, mảnh vỡ cùng màu đá rơi theo trọng lực và xoay, tia lấp lánh khi tạo đá đặc biệt, một vệt sáng chạy dọc đường nổ của đá sọc, pha tích năng lượng (phồng, sáng lên, rung) trước khi đá đặc biệt nổ, số điểm bay lên và một cú rung camera nhẹ cho vụ nổ lớn (<code>cameraShake</code>, đặt 0 để tắt). Mỗi hiệu ứng là một prefab trong <code>Assets/FX/Prefabs/Match3</code>, thời gian và màu chỉnh qua component <code>FxPlayer</code>.</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/charge.jpg" alt="Tích năng lượng"><div class="caption">Hình 10. Hộp quà tích năng lượng trước khi nổ</div></td>
-<td><img src="Docs/report-images/blast.jpg" alt="Vụ nổ"><div class="caption">Hình 11. Vụ nổ 3×3: chớp sáng, mảnh vỡ, +2.400 điểm</div></td>
+<tr><td><img src="Docs/report-images/charge.jpg" alt="Tích năng lượng"><div class="caption">Hình 14. Hộp quà tích năng lượng trước khi nổ</div></td>
+<td><img src="Docs/report-images/blast.jpg" alt="Vụ nổ"><div class="caption">Hình 15. Vụ nổ 3×3: chớp sáng, mảnh vỡ, +2.400 điểm</div></td>
 <td></td></tr>
 </table>
-<p class="small">Hình 10 và 11 được chụp ở tốc độ 0,2× trong Play Mode.</p>
+<p class="small">Hình 14 và 15 được chụp ở tốc độ 0,2× trong Play Mode.</p>
 <h2>3.9. Chuyển tiếp mượt</h2>
 <p>Mọi thay đổi hiển thị đều có easing bằng DOTween, không có gì bật lên hay biến mất đột ngột: chuyển menu ↔ màn chơi (fade CanvasGroup), popup, banner, dựng và gỡ bảng theo làn sóng, đổi chỗ, hợp nhất thành đá đặc biệt, xóa đá (nén, thu nhỏ, mờ), rơi có nhún khi chạm đất, bổ sung, xáo bảng, camera lướt khi chuyển level, điểm đếm tăng dần và nhạc tăng/giảm dần.</p>
-<h2>3.10. Âm thanh</h2>
+<h2>3.10. Bảng hướng dẫn cách chơi</h2>
+<p>Mỗi lần Level 1 bắt đầu (level có ô <code>showGuide</code> được bật), sau khi bảng được dựng, một bảng hướng dẫn hiện lên trên màn chơi và bảng chơi chờ cho tới khi người chơi đóng nó. Đây là bảng hướng dẫn, không phải màn hướng dẫn tương tác: người chơi chỉ đọc và nhấn Next. Mỗi trang gồm <b>tiêu đề</b> trên ruy băng, <b>một hình minh họa</b> và <b>một dòng giải thích</b> bên dưới; nút <b>Next</b> chuyển sang trang sau (trang cuối là "Let's play!" để bắt đầu chơi), dãy chấm cho biết đang ở trang nào, nút X đóng bảng bất cứ lúc nào.</p>
+<table>
+<tr><th style="width:6%">#</th><th style="width:26%">Tiêu đề</th><th>Nội dung</th></tr>
+<tr><td>1</td><td>Swap gems</td><td>Kéo một viên sang viên kề bên, hoặc chạm viên này rồi viên kia, để đổi chỗ.</td></tr>
+<tr><td>2</td><td>Match 3</td><td>Xếp 3 viên giống nhau trở lên thành hàng ngang hoặc dọc để xóa và ghi điểm.</td></tr>
+<tr><td>3</td><td>Striped gem</td><td>Ghép 4 viên thẳng hàng tạo đá sọc, xóa cả hàng hoặc cả cột.</td></tr>
+<tr><td>4</td><td>Gift box</td><td>Ghép hình L hoặc T tạo hộp quà, nổ các viên xung quanh.</td></tr>
+<tr><td>5</td><td>Rainbow bauble</td><td>Ghép 5 viên thẳng hàng tạo quả châu cầu vồng; đổi với một viên để xóa mọi viên cùng màu.</td></tr>
+<tr><td>6</td><td>Snowflake</td><td>Ghép khối 2×2 tạo bông tuyết, bay đi xóa một viên giúp bạn.</td></tr>
+<tr><td>7</td><td>Use your specials</td><td>Đổi đá đặc biệt với bất kỳ viên nào để kích hoạt; đổi hai đá đặc biệt với nhau để có combo lớn.</td></tr>
+<tr><td>8</td><td>Reach the target</td><td>Đạt điểm mục tiêu trước khi hết lượt; lượt còn dư thành điểm thưởng.</td></tr>
+</table>
+<p>Hình minh họa được vẽ từ chính hình đá, lớp phủ đá đặc biệt và font của game bằng <code>Tools/gen_guide_images.py</code> (lưu ở <code>Assets/Textures/UI/Guide</code>). Chữ trong game là tiếng Anh như các phần giao diện khác; tiêu đề, hình và chữ của từng trang sửa được trong Inspector của <code>GuidePanel</code>.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/guide_panel.jpg" alt="Bảng hướng dẫn"><div class="caption">Hình 16. Bảng hướng dẫn ở Level 1 (trang 1)</div></td>
+<td><img src="Docs/report-images/guide_page_striped.jpg" alt="Trang đá sọc"><div class="caption">Hình 17. Hình minh họa trang 3 (đá sọc)</div></td>
+<td><img src="Docs/report-images/guide_page_specials.jpg" alt="Trang đá đặc biệt"><div class="caption">Hình 18. Hình minh họa trang 7 (kích hoạt, combo)</div></td></tr>
+</table>
+<h2>3.11. Âm thanh</h2>
 <p>16 nhóm hiệu ứng âm thanh, mỗi nhóm 3-4 phiên bản, chủ đề Giáng sinh (hộp nhạc, celesta, chuông xe trượt, tuyết mềm): chọn, đổi chỗ, đổi lại, ghép, tạo đá đặc biệt, nổ hàng, nổ hộp quà, nổ cầu vồng, bông tuyết bay, combo, đạt mục tiêu, thắng, thua, nút, đá xuất hiện, bảng trượt. Ngoài ra có 2 bản nhạc nền êm dịu dài 120 giây, lặp liền mạch. Tất cả đã được cắt, cân bằng âm lượng và chuyển sang OGG. Mỗi âm thanh có thể đổi phiên bản, âm lượng, độ lệch cao độ trong <code>Match3AudioConfig</code>. Chi tiết trong <code>Audio-work/SOUND.md</code>.</p>
 </div>
 
@@ -284,7 +313,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td><code>Assets/Fonts</code></td><td>Lilita One, TMP font asset, material viền.</td></tr>
 <tr><td><code>Assets/SFX/Xmas</code>, <code>Assets/SFX/Music</code></td><td>Hiệu ứng âm thanh và nhạc nền Giáng sinh.</td></tr>
 <tr><td><code>Assets/Plugins</code></td><td>DOTween (Demigiant), Odin (Sirenix) và các plugin khác có sẵn trong project.</td></tr>
-<tr><td><code>Tools/</code></td><td>Script Python vẽ texture; <code>Tools/qa/</code> script kiểm thử trong Play Mode.</td></tr>
+<tr><td><code>Tools/</code></td><td>Script Python vẽ texture và hình hướng dẫn (<code>gen_guide_images.py</code>); <code>Tools/qa/</code> script kiểm thử trong Play Mode.</td></tr>
 <tr><td><code>Audio-work/</code></td><td>Danh sách âm thanh, prompt và ghi chú âm thanh.</td></tr>
 <tr><td><code>Docs/report-images/</code></td><td>Ảnh chụp màn hình dùng trong báo cáo này.</td></tr>
 <tr><td><code>CLAUDE.md</code></td><td>Ghi chú kỹ thuật chi tiết về các thay đổi (tiếng Anh).</td></tr>
@@ -311,6 +340,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td><code>-UI/ShopPage.cs</code>, <code>LeaderboardPage.cs</code>, <code>SettingsPanel.cs</code>, <code>XmasToggle.cs</code></td><td>Cửa hàng mẫu, bảng xếp hạng, cài đặt và công tắc.</td></tr>
 <tr><td><code>-UI/PlayerProgress.cs</code></td><td>Lưu/đọc điểm cao nhất, vị trí level hiện tại, trạng thái rung; gọi rung trên điện thoại.</td></tr>
 <tr><td><code>-UI/FloatingText.cs</code>, <code>UIButtonFeel.cs</code></td><td>Chữ bay "Coming soon"; hiệu ứng nhấn nút.</td></tr>
+<tr><td><code>-UI/GuidePanel.cs</code></td><td>Bảng hướng dẫn cách chơi: các trang (tiêu đề, hình, chữ), nút Next / Let's play!, chấm trang, chuyển trang mượt.</td></tr>
 <tr><td><code>-VFX/GemView.cs</code>, <code>FxPlayer.cs</code>, <code>ScorePopup.cs</code>, <code>SnowfallEffect.cs</code></td><td>Hình một viên đá; trình phát prefab hiệu ứng; số điểm bay; tuyết rơi.</td></tr>
 <tr><td><code>-Utils/SoundManager.cs</code></td><td>Phát âm thanh, nhạc có fade, lưu trạng thái tắt/bật.</td></tr>
 <tr><td><code>Editor/Match3XmasSetup.cs</code>, <code>Editor/Match3HomeUISetup.cs</code></td><td>Menu <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> và <b>Build Home UI</b>.</td></tr>
@@ -381,6 +411,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <li><code>GameMaster.SelectLevel(i)</code> chọn level thứ <i>i mod n</i> trong danh sách; khi danh sách trống thì dùng trường <code>m_selectedLevel</code> như trước.</li>
 <li>Khi thắng (và bộ level có từ 2 level), vị trí level kế tiếp được lưu ngay vào PlayerPrefs, nút trên popup thắng đổi thành "Next" (<code>GameUI.SetWinButtonText</code>).</li>
 <li>Nhấn Next: gỡ bảng cũ theo làn sóng, chọn level mới, cập nhật chữ trên nút màn hình chính, camera tween vị trí và kích thước (<code>DOMove</code>, <code>DOOrthoSize</code>, 0,6 giây) cho vừa bảng mới, tuyết nền tự theo camera, rồi dựng bảng mới.</li>
+<li><b>Bảng hướng dẫn:</b> sau khi dựng bảng, nếu level có <code>showGuide</code>, <code>GameMaster</code> chờ coroutine <code>GuidePanel.IEShow()</code> (bảng hiện bằng fade + phóng nhẹ; mỗi lần nhấn Next, nội dung trượt sang trái và mờ đi, trang mới trượt vào từ bên phải) rồi mới chuyển sang PlayerMove; lớp nền tối chặn mọi thao tác trên bảng, đồng hồ gợi ý chỉ chạy khi người chơi được thao tác.</li>
 <li>Đá đặc biệt đặt sẵn trong level được hiện ngay khi dựng bảng: hiệu ứng "thở" của lớp phủ đá đặc biệt tạm dừng trong lúc viên đá hiện dần, rồi chạy lại khi viên đá đã hiện xong.</li>
 </ul>
 <h2>5.12. Công cụ editor</h2>
@@ -415,7 +446,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td>15</td><td>Đá đặc biệt đặt sẵn hiển thị khi dựng bảng (đá sọc ở Level 1, cầu vồng ở Level 3, 4 bông tuyết ở Level 4)</td><td>Đạt (đã sửa lỗi lớp phủ bị ẩn khi dựng bảng)</td></tr>
 <tr><td>16</td><td>Một nước đi thật trên Level 4: ghép, bông tuyết kích hoạt, rơi quanh lỗ giữa, bổ sung</td><td>Đạt</td></tr>
 <tr><td>17</td><td>Công cụ chỉnh level: tải 4 level, chuyển level, hiển thị ô chặn, đá đặc biệt, bảng phím</td><td>Đạt</td></tr>
-<tr><td>18</td><td>Console trong các lần chạy trên</td><td>0 lỗi từ game</td></tr>
+<tr><td>18</td><td>Bảng hướng dẫn: hiện khi Level 1 bắt đầu, bảng chơi chờ; 8 trang chuyển bằng Next; trang cuối "Let's play!" đóng bảng và cho phép chơi; không hiện ở các level khác</td><td>Đạt</td></tr>
+<tr><td>19</td><td>Level 5-8: dựng đúng hình dạng và đá đặc biệt đặt sẵn; một nước đi thật ở đỉnh hẹp của Level 8 (hộp quà nổ, rơi, bổ sung)</td><td>Đạt</td></tr>
+<tr><td>20</td><td>Console trong các lần chạy trên</td><td>0 lỗi từ game</td></tr>
 </table>
 <h2>6.2. Chưa kiểm thử</h2>
 <ul>
@@ -449,7 +482,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 </ol>
 <p class="note">Chưa thực hiện bản build độc lập trong phạm vi báo cáo này; các bước trên là quy trình đề xuất.</p>
 <h2>6.5. Đánh giá</h2>
-<p>Project đã có đầy đủ vòng chơi match-3 hiện đại: đá đặc biệt theo hình dạng, combo, phản ứng dây chuyền, chuỗi ghép, màn thưởng, gợi ý và xáo bảng; bộ level lặp lại với bảng có hình dạng và công cụ chỉnh level; màn hình chính có nhiều tab; một bộ giao diện, hiệu ứng và âm thanh thống nhất theo chủ đề Giáng sinh. Dữ liệu, cấu hình và tài nguyên đều thay được trong Inspector. Hạn chế: bộ level còn ngắn (4 level) và chưa được cân bằng, cửa hàng và tiền tệ là mẫu, chưa có build trên thiết bị.</p>
+<p>Project đã có đầy đủ vòng chơi match-3 hiện đại: đá đặc biệt theo hình dạng, combo, phản ứng dây chuyền, chuỗi ghép, màn thưởng, gợi ý và xáo bảng; bộ level lặp lại với bảng có hình dạng, bảng hướng dẫn cách chơi và công cụ chỉnh level; màn hình chính có nhiều tab; một bộ giao diện, hiệu ứng và âm thanh thống nhất theo chủ đề Giáng sinh. Dữ liệu, cấu hình và tài nguyên đều thay được trong Inspector. Hạn chế: bộ level (8 level) chưa được cân bằng bằng playtest, cửa hàng và tiền tệ là mẫu, chưa có build trên thiết bị.</p>
 <h2>6.6. Hướng phát triển</h2>
 <ul>
 <li>Thêm level và màn chọn level (bản đồ level); playtest để cân bằng số lượt và mục tiêu.</li>
@@ -467,7 +500,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h1>PHẦN 7: HƯỚNG DẪN CHƠI VÀ HƯỚNG DẪN SỬ DỤNG PROJECT</h1>
 <h2>7.1. Hướng dẫn chơi</h2>
 <ol>
-<li>Ở màn hình chính, nhấn nút xanh <b>LEVEL</b> để bắt đầu level hiện tại.</li>
+<li>Ở màn hình chính, nhấn nút xanh <b>LEVEL</b> để bắt đầu level hiện tại. Ở Level 1, bảng hướng dẫn sẽ hiện ra: đọc từng trang và nhấn <b>Next</b>, trang cuối nhấn <b>Let's play!</b> để bắt đầu.</li>
 <li><b>Đổi đá:</b> kéo một viên sang ô bên cạnh, hoặc chạm một viên rồi chạm viên kề nó.</li>
 <li>Xếp 3 viên cùng loại trở lên thành hàng ngang hoặc dọc để xóa và ghi điểm.</li>
 <li>Tạo đá đặc biệt: 4 viên thẳng hàng → đá sọc; hình L, T → hộp quà; 5 viên thẳng hàng → quả châu cầu vồng; khối 2×2 → bông tuyết.</li>
@@ -500,6 +533,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 </table>
 <h2>7.4. Bộ level và công cụ chỉnh level</h2>
 <p><b>Cấu hình bộ level:</b> chọn "--- GameMaster" trong scene <code>Match3Gem</code>, mục <b>Levels</b>: kéo thả asset level theo thứ tự muốn chơi (thêm, bớt, đổi thứ tự tùy ý). Để trống hoặc chỉ một level thì game chơi một level như trước. Để chơi lại từ level đầu khi thử nghiệm, xóa khóa PlayerPrefs <code>Match3_LevelIndex</code> (Edit &gt; Clear All PlayerPrefs).</p>
+<p><b>Bảng hướng dẫn:</b> tích ô <b>Show Guide</b> trên asset level để level đó mở bảng hướng dẫn khi bắt đầu (đang bật ở Level 1). Sửa tiêu đề, hình, chữ, thêm/bớt trang trong Inspector của đối tượng "GuidePanel" (dưới canvas gameplay); vẽ lại hình bằng <code>python Tools/gen_guide_images.py</code> hoặc chép đè PNG cùng tên trong <code>Assets/Textures/UI/Guide</code>.</p>
 <p><b>Tạo level mới:</b> chuột phải trong <code>Assets/ScriptableObjects/LevelSO</code> &gt; Create &gt; My Scriptable Obj &gt; Level; điền tên, kích thước, số lượt, điểm mục tiêu, danh sách đá (4 loại cho level dễ, 5 loại cho level khó hơn), đá random và hai loại ô (DefaultCell, BlockedCell). Hoặc nhân bản một level mẫu (Ctrl+D) rồi sửa. Có thể chạy lại <b>Tools &gt; Match3 &gt; Create Example Levels</b> để dựng lại level mẫu đã xóa.</p>
 <p><b>Công cụ chỉnh level:</b> mở scene <code>Match3Gem_LevelEditor</code>, chọn đối tượng có <code>LevelEditorTool</code>, gán level cần sửa (và danh sách Levels để chuyển nhanh), nhấn Play rồi đưa chuột lên ô và dùng phím:</p>
 <table>

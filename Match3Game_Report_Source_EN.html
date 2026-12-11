@@ -53,13 +53,13 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td>Development platform</td><td>Unity 6 (6000.3.7f1), Built-in Render Pipeline, 2D; code in C#. The UI is laid out for portrait screens (9:16) and still works in landscape</td></tr>
 <tr><td>Main scenes</td><td><code>Assets/Scenes/Match3Gem.unity</code>; level editor scene: <code>Assets/Scenes/Match3Gem_LevelEditor.unity</code></td></tr>
 <tr><td>Technology and libraries</td><td>Unity UI (uGUI), TextMesh Pro, ScriptableObject, DOTween, ParticleSystem; custom editor tools (menu <b>Tools &gt; Match3</b>)</td></tr>
-<tr><td>Implemented scope</td><td>Board of cells, swapping gems by dragging or tapping, matching and clearing, 5 special gems and their combos, chain reactions, cascade scoring, move limit, instant win on reaching the target with a bonus finale, move hints, board shuffle, a set of 4 levels played in order and looped (including tree- and wreath-shaped boards), a level editor, a home screen with tabs (mock Shop, Leaderboard, Settings), visual effects, Christmas sound effects and music</td></tr>
+<tr><td>Implemented scope</td><td>Board of cells, swapping gems by dragging or tapping, matching and clearing, 5 special gems and their combos, chain reactions, cascade scoring, move limit, instant win on reaching the target with a bonus finale, move hints, board shuffle, a set of 8 levels played in order and looped (tree, wreath, gingerbread-house, snowman and more shaped boards), a How-to-play guide panel in Level 1, a level editor, a home screen with tabs (mock Shop, Leaderboard, Settings), visual effects, Christmas sound effects and music</td></tr>
 </table>
 
 <h1>GAME SUMMARY</h1>
 <p>MerryXmatch-3 is a gem-matching game played on a square grid in a quiet Christmas-night setting: gentle snowfall, string lights and soft music-box music. The player swaps two neighbouring gems; when three or more gems of the same kind line up horizontally or vertically, the group is cleared and scores points. The gems above fall down, new gems drop in, and any matches formed on their own are resolved as well.</p>
 <p>Large or specially shaped matches create <b>special gems</b>: striped gems clear a whole row or column, a gift box blasts a 3×3 area, a rainbow bauble clears every gem of one colour, and a snowflake flies to a random gem. Swapping a special gem with any gem fires it straight away; swapping two special gems together triggers a stronger combo.</p>
-<p>The game has a set of 4 levels played in order; after the last one it starts again from the first. Some levels have shaped boards (a Christmas tree, a wreath) and special gems already placed. Each level has a move limit and a target score. The player wins as soon as the target is reached; the remaining moves are turned into a bonus finale (gems become striped gems and fire, adding points). Running out of moves below the target is a loss. The home screen has a bottom tab bar (Achievements, Shop, Home, Ranking, Challenge), a leaderboard that keeps the player's best score, and a settings panel for music, sound and vibration.</p>
+<p>The game has a set of 8 levels played in order; after the last one it starts again from the first. Many levels have shaped boards (a Christmas tree, a wreath, a gingerbread house, a snowman, a star) and special gems already placed. Every time Level 1 starts, an 8-page guide panel (a title, a picture, one line of explanation and a Next button) explains how to play. Each level has a move limit and a target score. The player wins as soon as the target is reached; the remaining moves are turned into a bonus finale (gems become striped gems and fire, adding points). Running out of moves below the target is a loss. The home screen has a bottom tab bar (Achievements, Shop, Home, Ranking, Challenge), a leaderboard that keeps the player's best score, and a settings panel for music, sound and vibration.</p>
 <p>This report covers the design, the project structure, the main algorithms and the tests that were run, and ends with a player guide and a guide to using the project (Part 7).</p>
 
 <h1>GLOSSARY</h1>
@@ -182,7 +182,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <li>Each match group is scored on its own and shows a floating score where it was.</li>
 <li>Finale: +500 points per remaining move, plus the points from the striped gems it fires.</li>
 </ul>
-<p class="note"><b>Examples:</b> a match of 3 = 3 × 600 × 1 = 1,800 points; a match of 4 = 4 × 600 × 2 = 4,800 points; an L-shaped match of 5 = 5 × 600 × 3 = 9,000 points. A gift box clearing the 8 gems around it = 8 × 300 = 2,400 points (verified in Play Mode, Figure 11). All multipliers are in <code>Match3Config.asset</code>.</p>
+<p class="note"><b>Examples:</b> a match of 3 = 3 × 600 × 1 = 1,800 points; a match of 4 = 4 × 600 × 2 = 4,800 points; an L-shaped match of 5 = 5 × 600 × 3 = 9,000 points. A gift box clearing the 8 gems around it = 8 × 300 = 2,400 points (verified in Play Mode, Figure 15). All multipliers are in <code>Match3Config.asset</code>.</p>
 <h2>2.7. Parts of the game screen</h2>
 <table>
 <tr><th style="width:25%">Part</th><th>Function</th></tr>
@@ -204,16 +204,26 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <p>Levels are <code>LevelScriptableObj</code> assets in <code>Assets/ScriptableObjects/LevelSO</code>. The <b>Levels</b> list on "--- GameMaster" sets the play order: winning a level moves on to the next, and after the last level the set starts again from the first. If the list is empty or holds a single level, the game plays that one level as before. The current position is saved (<code>Match3_LevelIndex</code>), so reopening the game continues at the same level.</p>
 <table>
 <tr><th style="width:6%">#</th><th style="width:24%">Asset</th><th style="width:24%">Configuration</th><th>Design idea</th></tr>
-<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 moves; target 8,000; 4 gem kinds</td><td>Warm-up: open board, only 4 gem kinds so matches come easily; one striped gem waits in the middle to show what special gems do.</td></tr>
+<tr><td>1</td><td>Level_01_FirstSnow</td><td>6 × 6; 15 moves; target 8,000; 4 gem kinds</td><td>Warm-up: open board, only 4 gem kinds so matches come easily; one striped gem waits in the middle to show what special gems do. <code>showGuide</code> is on: it always opens the How-to-play guide.</td></tr>
 <tr><td>2</td><td>level-2</td><td>5 × 5; 5 moves; target 10,000; centre cell blocked</td><td>The project's original level, with a fixed gem layout.</td></tr>
 <tr><td>3</td><td>Level_03_ChristmasTree</td><td>7 × 9; 20 moves; target 20,000; 5 gem kinds</td><td>Tree-shaped board (tiers of branches and a trunk made from blocked cells); a rainbow bauble is the star on top.</td></tr>
 <tr><td>4</td><td>Level_04_SnowWreath</td><td>8 × 8; 22 moves; target 30,000; 5 gem kinds</td><td>A wreath: rounded corners, a 2×2 hole in the middle and four snowflake seekers already placed.</td></tr>
+<tr><td>5</td><td>Level_05_SleighTracks</td><td>8 × 8; 18 moves; target 25,000; 5 gem kinds</td><td>Sleigh tracks: two short walls split the middle into lanes; a horizontal striped gem waits at each end of the track.</td></tr>
+<tr><td>6</td><td>Level_06_GingerbreadHouse</td><td>8 × 9; 20 moves; target 30,000; 5 gem kinds</td><td>A gingerbread house: pointed roof with two gift boxes on top (swap them together for a 5×5 combo), two windows and a door.</td></tr>
+<tr><td>7</td><td>Level_07_Snowman</td><td>7 × 10; 22 moves; target 35,000; 5 gem kinds</td><td>A snowman: a head with snowflake eyes, a one-cell neck, a round body with a striped "button" and a wide base.</td></tr>
+<tr><td>8</td><td>Level_08_StarryNight</td><td>9 × 9; 25 moves; target 40,000; 5 gem kinds</td><td>A big diamond-shaped star: a rainbow bauble in the centre and a gift box at each of the four points.</td></tr>
 </table>
 <p>Shaped boards and pre-placed special gems are two common level-design techniques in the match-3 genre. The move counts and targets are starting values and <b>have not been balanced by playtesting</b>. When a level starts, <code>BoardGenerator</code> copies it into a runtime version so play never edits the original asset; "random" cells get a random gem each time, fixed gems stay as designed.</p>
 <table class="figs">
 <tr><td><img src="Docs/report-images/level3_tree.jpg" alt="Level 3"><div class="caption">Figure 1. Level 3 - Christmas Tree</div></td>
 <td><img src="Docs/report-images/level4_wreath.jpg" alt="Level 4"><div class="caption">Figure 2. Level 4 - Snow Wreath</div></td>
 <td><img src="Docs/report-images/level_editor.jpg" alt="Level editor"><div class="caption">Figure 3. Level editor</div></td></tr>
+</table>
+<table class="figs">
+<tr><td><img src="Docs/report-images/level5.jpg" alt="Level 5"><div class="caption">Figure 4. Level 5 - Sleigh Tracks</div></td>
+<td><img src="Docs/report-images/level6.jpg" alt="Level 6"><div class="caption">Figure 5. Level 6 - Gingerbread House</div></td>
+<td><img src="Docs/report-images/level7.jpg" alt="Level 7"><div class="caption">Figure 6. Level 7 - Snowman</div></td>
+<td><img src="Docs/report-images/level8.jpg" alt="Level 8"><div class="caption">Figure 7. Level 8 - Starry Night</div></td></tr>
 </table>
 </div>
 
@@ -222,9 +232,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.1. Screen flow</h2>
 <p>The game opens on the <b>home screen</b> (Home tab). Pressing the "LEVEL 1" button (the name of the current level) fades the menu out and builds the board in waves. During play, the house button returns to the home screen. When a level ends a win or lose popup appears: Next on the win popup clears the board, glides the camera to the new board size and builds the next level; Retry on the lose popup rebuilds the same level. Every screen change uses CanvasGroup fades and eased tweens (for example the menu fades in over about 0.34 seconds).</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/home.jpg" alt="Home screen"><div class="caption">Figure 4. Home screen</div></td>
-<td><img src="Docs/report-images/shop.jpg" alt="Shop"><div class="caption">Figure 5. Shop (mock)</div></td>
-<td><img src="Docs/report-images/leaderboard.jpg" alt="Leaderboard"><div class="caption">Figure 6. Leaderboard</div></td></tr>
+<tr><td><img src="Docs/report-images/home.jpg" alt="Home screen"><div class="caption">Figure 8. Home screen</div></td>
+<td><img src="Docs/report-images/shop.jpg" alt="Shop"><div class="caption">Figure 9. Shop (mock)</div></td>
+<td><img src="Docs/report-images/leaderboard.jpg" alt="Leaderboard"><div class="caption">Figure 10. Leaderboard</div></td></tr>
 </table>
 <h2>3.2. Home screen</h2>
 <ul>
@@ -238,9 +248,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.4. Leaderboard</h2>
 <p>A list of 10 fake players (editable in the <code>LeaderboardPage</code> Inspector) plus the player's own row, which uses the player's <b>real best score</b> for the current level, saved in PlayerPrefs when a level ends (win or lose). The list is re-sorted; the player's row is highlighted in gold; the top 3 get gold, silver and bronze medals. Before any game the player's row reads "Play to set a score!".</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/settings.jpg" alt="Settings"><div class="caption">Figure 7. Settings panel</div></td>
-<td><img src="Docs/report-images/specials.jpg" alt="Special gems"><div class="caption">Figure 8. Board with all four special gems</div></td>
-<td><img src="Docs/report-images/win_popup.jpg" alt="Win popup"><div class="caption">Figure 9. Win popup</div></td></tr>
+<tr><td><img src="Docs/report-images/settings.jpg" alt="Settings"><div class="caption">Figure 11. Settings panel</div></td>
+<td><img src="Docs/report-images/specials.jpg" alt="Special gems"><div class="caption">Figure 12. Board with all four special gems</div></td>
+<td><img src="Docs/report-images/win_popup.jpg" alt="Win popup"><div class="caption">Figure 13. Win popup</div></td></tr>
 </table>
 <h2>3.5. Settings</h2>
 <p>Three switches: Music, Sound, Vibration. All of them work and are saved: turning music off fades it down to 0; turning sound off mutes the effects; vibration only runs on phones (on big blasts and on a win). While the settings panel is open, the menu snow fades out so the panel is easy to read.</p>
@@ -260,14 +270,33 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h2>3.8. Visual effects (VFX)</h2>
 <p>The effects are built in Unity: additive glows, short white flashes, shockwave rings, gem-coloured shards falling with gravity and spin, sparkles when a special gem forms, a glowing comet along a striped gem's blast, a charge-up (swell, brighten, wobble) before a special gem fires, floating scores, and a gentle camera nudge on big blasts (<code>cameraShake</code>; 0 turns it off). Each effect is a prefab in <code>Assets/FX/Prefabs/Match3</code>, with its timing and colour set on its <code>FxPlayer</code> component.</p>
 <table class="figs">
-<tr><td><img src="Docs/report-images/charge.jpg" alt="Charge-up"><div class="caption">Figure 10. Gift box charging up before it fires</div></td>
-<td><img src="Docs/report-images/blast.jpg" alt="Blast"><div class="caption">Figure 11. 3×3 blast: flash, shards, +2,400 points</div></td>
+<tr><td><img src="Docs/report-images/charge.jpg" alt="Charge-up"><div class="caption">Figure 14. Gift box charging up before it fires</div></td>
+<td><img src="Docs/report-images/blast.jpg" alt="Blast"><div class="caption">Figure 15. 3×3 blast: flash, shards, +2,400 points</div></td>
 <td></td></tr>
 </table>
-<p class="small">Figures 10 and 11 were captured at 0.2× speed in Play Mode.</p>
+<p class="small">Figures 14 and 15 were captured at 0.2× speed in Play Mode.</p>
 <h2>3.9. Smooth transitions</h2>
 <p>Every visible change is eased with DOTween; nothing pops in or vanishes: menu ↔ game (CanvasGroup fades), popups, banner, board build and exit waves, swaps, merging into a special gem, clearing (squash, shrink, fade), falling with a soft landing squash, refills, shuffles, the camera glide between levels, score count-up and music fades.</p>
-<h2>3.10. Audio</h2>
+<h2>3.10. How-to-play guide panel</h2>
+<p>Every time Level 1 starts (any level with <code>showGuide</code> ticked), a guide panel opens over the game once the board is built, and the board waits until the player closes it. It is a guide panel, not an interactive tutorial: the player reads and presses Next. Each page has a <b>title</b> on the ribbon, <b>a picture</b> and <b>one line of explanation</b> below it; the <b>Next</b> button goes to the next page (the last one reads "Let's play!" and starts the game), a row of dots shows the current page, and the X button closes the guide at any time.</p>
+<table>
+<tr><th style="width:6%">#</th><th style="width:26%">Title</th><th>Text</th></tr>
+<tr><td>1</td><td>Swap gems</td><td>Drag a gem onto its neighbour, or tap one gem and then the other, to swap them.</td></tr>
+<tr><td>2</td><td>Match 3</td><td>Line up 3 or more of the same gem in a row or column to clear them and score points.</td></tr>
+<tr><td>3</td><td>Striped gem</td><td>Match 4 in a line to make a striped gem. It clears a whole row or column.</td></tr>
+<tr><td>4</td><td>Gift box</td><td>Match in an L or T shape to make a gift box. It bursts all the gems around it.</td></tr>
+<tr><td>5</td><td>Rainbow bauble</td><td>Match 5 in a line to make a rainbow bauble. Swap it with a gem to clear every gem of that colour.</td></tr>
+<tr><td>6</td><td>Snowflake</td><td>Match a 2x2 square to make a snowflake. It flies off and clears a gem for you.</td></tr>
+<tr><td>7</td><td>Use your specials</td><td>Swap a special gem with any gem to set it off. Swap two specials together for a big combo!</td></tr>
+<tr><td>8</td><td>Reach the target</td><td>Score the target before you run out of moves. Moves left over become bonus points!</td></tr>
+</table>
+<p>The pictures are drawn from the game's own gem art, special-gem overlays and font by <code>Tools/gen_guide_images.py</code> (saved in <code>Assets/Textures/UI/Guide</code>). Each page's title, picture and text can be edited in the <code>GuidePanel</code> Inspector.</p>
+<table class="figs">
+<tr><td><img src="Docs/report-images/guide_panel.jpg" alt="Guide panel"><div class="caption">Figure 16. Guide panel in Level 1 (page 1)</div></td>
+<td><img src="Docs/report-images/guide_page_striped.jpg" alt="Striped gem page"><div class="caption">Figure 17. Picture of page 3 (striped gem)</div></td>
+<td><img src="Docs/report-images/guide_page_specials.jpg" alt="Specials page"><div class="caption">Figure 18. Picture of page 7 (firing, combos)</div></td></tr>
+</table>
+<h2>3.11. Audio</h2>
 <p>16 Christmas sound-effect groups with 3-4 takes each (music box, celesta, sleigh bells, soft snow): select, swap, swap back, match, special created, line blast, gift blast, rainbow blast, snowflake flight, combo, target reached, win, lose, button, gem appears, panel whoosh. There are also 2 calm 120-second music tracks that loop seamlessly. All of them were trimmed, levelled and converted to OGG. Each sound's takes, volume and pitch variation can be changed in <code>Match3AudioConfig</code>. Details in <code>Audio-work/SOUND.md</code>.</p>
 </div>
 
@@ -284,7 +313,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td><code>Assets/Fonts</code></td><td>Lilita One, its TMP font asset and outline material.</td></tr>
 <tr><td><code>Assets/SFX/Xmas</code>, <code>Assets/SFX/Music</code></td><td>Christmas sound effects and music.</td></tr>
 <tr><td><code>Assets/Plugins</code></td><td>DOTween (Demigiant), Odin (Sirenix) and other plugins already in the project.</td></tr>
-<tr><td><code>Tools/</code></td><td>Python texture scripts; <code>Tools/qa/</code> Play Mode test scripts.</td></tr>
+<tr><td><code>Tools/</code></td><td>Python scripts for textures and the guide pictures (<code>gen_guide_images.py</code>); <code>Tools/qa/</code> Play Mode test scripts.</td></tr>
 <tr><td><code>Audio-work/</code></td><td>Sound cue list, prompts and audio notes.</td></tr>
 <tr><td><code>Docs/report-images/</code></td><td>Screenshots used in this report.</td></tr>
 <tr><td><code>CLAUDE.md</code></td><td>Detailed technical notes on the changes (English).</td></tr>
@@ -311,6 +340,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td><code>-UI/ShopPage.cs</code>, <code>LeaderboardPage.cs</code>, <code>SettingsPanel.cs</code>, <code>XmasToggle.cs</code></td><td>Mock shop, leaderboard, settings and switches.</td></tr>
 <tr><td><code>-UI/PlayerProgress.cs</code></td><td>Saves / reads best scores, the current level index and the vibration setting; vibrates on phones.</td></tr>
 <tr><td><code>-UI/FloatingText.cs</code>, <code>UIButtonFeel.cs</code></td><td>The floating "Coming soon" text; button press feel.</td></tr>
+<tr><td><code>-UI/GuidePanel.cs</code></td><td>How-to-play guide: pages (title, picture, text), Next / Let's play! button, page dots, smooth page turns.</td></tr>
 <tr><td><code>-VFX/GemView.cs</code>, <code>FxPlayer.cs</code>, <code>ScorePopup.cs</code>, <code>SnowfallEffect.cs</code></td><td>One gem's look; the effect-prefab player; floating scores; snowfall.</td></tr>
 <tr><td><code>-Utils/SoundManager.cs</code></td><td>Plays sounds, music with fades, saves mute state.</td></tr>
 <tr><td><code>Editor/Match3XmasSetup.cs</code>, <code>Editor/Match3HomeUISetup.cs</code></td><td>Menus <b>Tools &gt; Match3 &gt; Setup Xmas Polish</b> and <b>Build Home UI</b>.</td></tr>
@@ -381,6 +411,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <li><code>GameMaster.SelectLevel(i)</code> picks level <i>i mod n</i> from the list; when the list is empty it uses the <code>m_selectedLevel</code> field as before.</li>
 <li>On a win (when the set has 2 or more levels) the next level's index is saved to PlayerPrefs straight away, and the win popup's button becomes "Next" (<code>GameUI.SetWinButtonText</code>).</li>
 <li>Pressing Next: the old board leaves in a wave, the new level is selected, the home button text is updated, the camera tweens its position and size (<code>DOMove</code>, <code>DOOrthoSize</code>, 0.6 seconds) to fit the new board, the background snow follows the camera on its own, then the new board is built.</li>
+<li><b>Guide panel:</b> after the board is built, if the level has <code>showGuide</code>, <code>GameMaster</code> waits for the <code>GuidePanel.IEShow()</code> coroutine (the panel opens with a fade and a soft pop; on each Next the content slides out to the left and fades, and the new page slides in from the right) before switching to PlayerMove; the dark backdrop blocks every board input, and the hint timer only runs when the player can move.</li>
 <li>Special gems placed in a level show as soon as the board is built: the special overlay's breathing glow pauses while the gem fades in and restarts once it has appeared.</li>
 </ul>
 <h2>5.12. Editor tools</h2>
@@ -415,7 +446,9 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <tr><td>15</td><td>Pre-placed special gems show when the board is built (stripe in Level 1, rainbow in Level 3, 4 snowflakes in Level 4)</td><td>Pass (fixed a bug that hid the overlay at board build)</td></tr>
 <tr><td>16</td><td>A real move on Level 4: match, snowflake fires, gems fall around the centre hole, refill</td><td>Pass</td></tr>
 <tr><td>17</td><td>Level editor: loads the 4 levels, switches level, shows blocked cells, special gems and the key list</td><td>Pass</td></tr>
-<tr><td>18</td><td>Console during the runs above</td><td>0 errors from the game</td></tr>
+<tr><td>18</td><td>Guide panel: opens when Level 1 starts and the board waits; 8 pages turned with Next; the last page's "Let's play!" closes it and play begins; it does not open in other levels</td><td>Pass</td></tr>
+<tr><td>19</td><td>Levels 5-8: shapes and pre-placed special gems build correctly; a real move at Level 8's narrow point (gift box fires, falls, refill)</td><td>Pass</td></tr>
+<tr><td>20</td><td>Console during the runs above</td><td>0 errors from the game</td></tr>
 </table>
 <h2>6.2. Not yet tested</h2>
 <ul>
@@ -449,7 +482,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 </ol>
 <p class="note">No standalone build was made within the scope of this report; the steps above are the suggested process.</p>
 <h2>6.5. Assessment</h2>
-<p>The project has a complete modern match-3 loop: shape-based special gems, combos, chain reactions, cascades, a finale, hints and shuffling; a looping set of levels with shaped boards and a level editor; a home screen with tabs; and one consistent Christmas UI, effects and audio. Data, config and assets can all be changed in the Inspector. Limitations: the level set is short (4 levels) and not yet balanced, the shop and currency are mock-ups, and there is no device build yet.</p>
+<p>The project has a complete modern match-3 loop: shape-based special gems, combos, chain reactions, cascades, a finale, hints and shuffling; a looping set of levels with shaped boards, a How-to-play guide panel and a level editor; a home screen with tabs; and one consistent Christmas UI, effects and audio. Data, config and assets can all be changed in the Inspector. Limitations: the 8-level set has not been balanced by playtesting, the shop and currency are mock-ups, and there is no device build yet.</p>
 <h2>6.6. Future work</h2>
 <ul>
 <li>More levels and a level-select screen (level map); playtesting to balance moves and targets.</li>
@@ -467,7 +500,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 <h1>PART 7: PLAYER GUIDE AND PROJECT GUIDE</h1>
 <h2>7.1. How to play</h2>
 <ol>
-<li>On the home screen, press the green <b>LEVEL</b> button to start the current level.</li>
+<li>On the home screen, press the green <b>LEVEL</b> button to start the current level. In Level 1 the guide panel opens: read each page and press <b>Next</b>; on the last page press <b>Let's play!</b> to start.</li>
 <li><b>Swap gems:</b> drag a gem to the next cell, or tap a gem and then tap its neighbour.</li>
 <li>Line up 3 or more gems of the same kind in a row or column to clear them and score.</li>
 <li>Make special gems: 4 in a line → striped gem; L or T shape → gift box; 5 in a line → rainbow bauble; 2×2 square → snowflake.</li>
@@ -500,6 +533,7 @@ code { font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
 </table>
 <h2>7.4. Level set and level editor</h2>
 <p><b>Setting up the level set:</b> select "--- GameMaster" in the <code>Match3Gem</code> scene and, under <b>Levels</b>, drag level assets in the order they should be played (add, remove or reorder freely). An empty list or a single level plays one level as before. To start again from the first level while testing, delete the PlayerPrefs key <code>Match3_LevelIndex</code> (Edit &gt; Clear All PlayerPrefs).</p>
+<p><b>Guide panel:</b> tick <b>Show Guide</b> on a level asset to open the guide when that level starts (it is on for Level 1). Edit the titles, pictures and texts, or add / remove pages, in the Inspector of the "GuidePanel" object (under the gameplay canvas); redraw the pictures with <code>python Tools/gen_guide_images.py</code> or overwrite the PNG with the same name in <code>Assets/Textures/UI/Guide</code>.</p>
 <p><b>Creating a new level:</b> right-click in <code>Assets/ScriptableObjects/LevelSO</code> &gt; Create &gt; My Scriptable Obj &gt; Level; fill in the name, size, moves, target score, gem list (4 kinds for an easy level, 5 for a harder one), the random gem and the two cell types (DefaultCell, BlockedCell). Or duplicate an example level (Ctrl+D) and edit it. <b>Tools &gt; Match3 &gt; Create Example Levels</b> rebuilds any example level that was deleted.</p>
 <p><b>Level editor:</b> open the scene <code>Match3Gem_LevelEditor</code>, select the object with <code>LevelEditorTool</code>, assign the level to edit (and a Levels list to switch quickly), press Play, then hover a cell and use the keys:</p>
 <table>

@@ -58,6 +58,8 @@ public static class Match3HomeUISetup
         if (menuRoot != null && menuRoot.transform.Find("BottomBar") == null)
             BuildHome(ui, menuRoot);
         ApplyTheme(ui);
+        if (Object.FindFirstObjectByType<GuidePanel>(FindObjectsInactive.Include) == null)
+            BuildGuide(ui);
         if (menuRoot != null)
         {
             RelinkSlicedSprites(ui.transform);
@@ -685,6 +687,112 @@ public static class Match3HomeUISetup
         bar.SetSiblingIndex(idx++);
         settings.SetSiblingIndex(idx++);
         ft.transform.SetSiblingIndex(idx++);
+    }
+
+    //------------------------------------------------------------------
+    // How-to-play guide panel (gameplay canvas, shown at the start of a level with showGuide)
+    //------------------------------------------------------------------
+    const string GuideFolder = UIRoot + "/Guide";
+
+    static readonly (string title, string image, string text)[] GuidePages =
+    {
+        ("SWAP GEMS", "guide_01_swap", "Drag a gem onto its neighbour, or tap one gem and then the other, to swap them."),
+        ("MATCH 3", "guide_02_match3", "Line up 3 or more of the same gem in a row or column to clear them and score points."),
+        ("STRIPED GEM", "guide_03_striped", "Match 4 in a line to make a striped gem. It clears a whole row or column."),
+        ("GIFT BOX", "guide_04_gift", "Match in an L or T shape to make a gift box. It bursts all the gems around it."),
+        ("RAINBOW BAUBLE", "guide_05_rainbow", "Match 5 in a line to make a rainbow bauble. Swap it with a gem to clear every gem of that colour."),
+        ("SNOWFLAKE", "guide_06_snowflake", "Match a 2x2 square to make a snowflake. It flies off and clears a gem for you."),
+        ("USE YOUR SPECIALS", "guide_07_specials", "Swap a special gem with any gem to set it off. Swap two specials together for a big combo!"),
+        ("REACH THE TARGET", "guide_08_goal", "Score the target before you run out of moves. Moves left over become bonus points!"),
+    };
+
+    static void BuildGuide(GameUI ui)
+    {
+        var uiSo = new SerializedObject(ui);
+        var winPopup = uiSo.FindProperty("m_winPopup").objectReferenceValue as Transform;
+        Transform parent = winPopup != null ? winPopup.parent : ui.transform;
+
+        RectTransform root = Stretch("GuidePanel", parent);
+        var group = root.gameObject.AddComponent<CanvasGroup>();
+        var guide = root.gameObject.AddComponent<GuidePanel>();
+        var dim = Img(Stretch("Dim", root).gameObject, null, raycast: true); // blocks the board while the guide is open
+        dim.color = new Color(0.02f, 0.03f, 0.08f, 0.65f);
+
+        RectTransform box = UI("Panel", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(680, 800));
+        Img(box.gameObject, Spr("panel_light"), sliced: true, raycast: true);
+        var cap = UI("SnowCap", box, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(16, 64));
+        Img(cap.gameObject, Spr("snow_cap"));
+        RectTransform ribbon = Ribbon(box, GuidePages[0].title, 44, new Vector2(0, 66));
+
+        // title (inside the ribbon), picture and text fade / slide together when the page changes
+        RectTransform content = Stretch("Content", box, 36, 206, 36, 84);
+        var contentGroup = content.gameObject.AddComponent<CanvasGroup>();
+        contentGroup.blocksRaycasts = false;
+        TMP_Text title = ribbon.Find("Text").GetComponent<TMP_Text>();
+        var titleGroup = title.gameObject.AddComponent<CanvasGroup>();
+        titleGroup.blocksRaycasts = false;
+        RectTransform pic = UI("Picture", content, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(540, 300));
+        var picImg = Img(pic.gameObject, AssetDatabase.LoadAssetAtPath<Sprite>($"{GuideFolder}/{GuidePages[0].image}.png"), preserveAspect: true);
+        var body = Txt(content, "Desc", GuidePages[0].text, 38, TextAlignmentOptions.Center,
+            UI("Desc", content, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(-10, 180)));
+        body.alignment = TextAlignmentOptions.Top;
+        body.textWrappingMode = TextWrappingModes.Normal;
+        body.fontSizeMax = 36;
+        body.fontSizeMin = 22;
+        if (s_font != null) body.fontSharedMaterial = s_font.material; // plain text reads better than outlined for a sentence
+        body.color = new Color(0.45f, 0.15f, 0.12f);
+
+        // page dots
+        RectTransform dots = UI("Dots", box, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 168), new Vector2(420, 30));
+        var hl = dots.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hl.spacing = 16; hl.childAlignment = TextAnchor.MiddleCenter;
+        hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
+        RectTransform dot = UI("DotTemplate", dots, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 22));
+        var dotImg = Img(dot.gameObject, Spr("toggle_knob"), preserveAspect: true);
+        dot.gameObject.SetActive(false);
+
+        // next button
+        RectTransform next = UI("NextButton", box, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(330, 118));
+        Img(next.gameObject, Spr("btn_green"), sliced: true, raycast: true);
+        var nextBtn = Btn(next.gameObject);
+        var nextLabel = Txt(next, "Label", "Next", 50, TextAlignmentOptions.Center);
+        nextLabel.rectTransform.offsetMin = new Vector2(24, 18); nextLabel.rectTransform.offsetMax = new Vector2(-24, -10);
+
+        RectTransform close = UI("CloseButton", box, new Vector2(1, 1), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-16, -14), new Vector2(92, 96));
+        Img(close.gameObject, Spr("btn_close"), raycast: true, preserveAspect: true);
+        var closeBtn = Btn(close.gameObject);
+
+        var so = new SerializedObject(guide);
+        so.FindProperty("m_group").objectReferenceValue = group;
+        so.FindProperty("m_panel").objectReferenceValue = box;
+        so.FindProperty("m_content").objectReferenceValue = contentGroup;
+        so.FindProperty("m_title").objectReferenceValue = title;
+        so.FindProperty("m_titleGroup").objectReferenceValue = titleGroup;
+        so.FindProperty("m_image").objectReferenceValue = picImg;
+        so.FindProperty("m_text").objectReferenceValue = body;
+        so.FindProperty("m_nextButton").objectReferenceValue = nextBtn;
+        so.FindProperty("m_nextLabel").objectReferenceValue = nextLabel;
+        so.FindProperty("m_closeButton").objectReferenceValue = closeBtn;
+        so.FindProperty("m_dotTemplate").objectReferenceValue = dotImg;
+        var pages = so.FindProperty("m_pages");
+        pages.arraySize = GuidePages.Length;
+        for (int i = 0; i < GuidePages.Length; i++)
+        {
+            var e = pages.GetArrayElementAtIndex(i);
+            e.FindPropertyRelative("title").stringValue = GuidePages[i].title;
+            e.FindPropertyRelative("image").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>($"{GuideFolder}/{GuidePages[i].image}.png");
+            e.FindPropertyRelative("text").stringValue = GuidePages[i].text;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        titleGroup.alpha = 1f;
+
+        group.alpha = 0f;
+        root.SetAsLastSibling();
+        root.gameObject.SetActive(false);
+
+        var gm = Object.FindFirstObjectByType<GameMaster>(FindObjectsInactive.Include);
+        if (gm != null)
+            Set(gm, "m_guidePanel", guide);
     }
 
     //------------------------------------------------------------------
