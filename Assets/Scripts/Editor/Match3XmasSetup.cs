@@ -654,6 +654,8 @@ public static class Match3XmasSetup
         }
 
         SetupBackground();
+        if (ui != null)
+            SetupMenuLogo(ui);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -703,6 +705,49 @@ public static class Match3XmasSetup
         }
         if (Camera.main != null)
             Camera.main.backgroundColor = new Color(0.03f, 0.05f, 0.14f, 1f);
+    }
+
+    // Menu logo (designed in Figma: "MerryXmatch-3 Logo", exported to Assets/Textures/Logo). Replaces the title text,
+    // which is kept but switched off. Only built once.
+    const string LogoPath = "Assets/Textures/Logo/logo_merryxmatch3.png";
+
+    static void SetupMenuLogo(GameUI ui)
+    {
+        var importer = AssetImporter.GetAtPath(LogoPath) as TextureImporter;
+        if (importer == null)
+            return;
+        if (importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+        }
+
+        var so = new SerializedObject(ui);
+        var menuRoot = so.FindProperty("m_mainMenuRoot").objectReferenceValue as GameObject;
+        if (menuRoot == null || menuRoot.transform.Find("Logo") != null)
+            return;
+        Transform title = menuRoot.transform.Find("Title");
+
+        var go = new GameObject("Logo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(menuRoot.transform, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = new Vector2(0.15f, 0.5f);
+        rt.anchorMax = new Vector2(0.85f, 0.93f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        var img = go.GetComponent<Image>();
+        img.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+        go.AddComponent<UIGentleFloat>();
+        if (title != null)
+        {
+            go.transform.SetSiblingIndex(title.GetSiblingIndex() + 1);
+            title.gameObject.SetActive(false); // kept as a fallback; turn it back on to restore the text title
+        }
     }
 
     static Image CreateBgImage(Transform parent, string name, Sprite sprite)

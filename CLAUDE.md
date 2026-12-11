@@ -38,6 +38,13 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
   swipe threshold in cells, presses on UI buttons never touch the board.
 
 ### Look and feel
+- **Menu logo "MerryXmatch-3"**, designed in Figma (file "MerryXmatch-3 Logo",
+  https://www.figma.com/design/BBHcLxYp3aL5QdHzAb4PvQ): "Merry" in Mountains of Christmas Bold (gold gradient,
+  white outline, tilted), "Xmatch-3" in Lilita One (candy-red gradient, green X, gold -3, white outline, 3D
+  shadow), an AI-generated holly sprig (Figma generate_vector_illustration), sparkles and snowflakes. Exported
+  as a transparent PNG to `Assets/Textures/Logo/logo_merryxmatch3.png`; shown by the "Logo" image under
+  MainMenuRoot (with `UIGentleFloat`, a slow bob + breathing scale). The old "Title" text is kept, switched off.
+  To change the logo: edit it in Figma, export the frame as PNG over that file.
 - **Christmas-night background**: `BgNightGradient` (deep night sky -> indigo -> warm glow) and
   `BgChristmasLights` (blurred Christmas lights along the bottom, aspect-locked so they stay round) under
   CanvasBG; the original snowflake pattern (BgTop / BgBot) is kept as a soft frost at 35% opacity.
