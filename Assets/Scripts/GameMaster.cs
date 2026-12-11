@@ -1,8 +1,7 @@
-using Sirenix.OdinInspector;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+// Game flow: menu <-> gameplay, score / moves, win / lose, finale, retry, music.
 public class GameMaster : MonoBehaviour
 {
     [Header("--- References")]
@@ -11,40 +10,70 @@ public class GameMaster : MonoBehaviour
     [SerializeField] BoardGameplay m_boardGameplay;
     [SerializeField] GameUI m_gameUI;
 
+    [Header("--- Configs (swap or tune these assets in the Inspector)")]
+    [SerializeField] Match3Config m_config;
+    [SerializeField] Match3VfxConfig m_vfxConfig;
+    [SerializeField] Match3AudioConfig m_audioConfig;
+
     [Header("--- Level Config")]
     [SerializeField] LevelScriptableObj m_selectedLevel; // assign the same SO you used in LevelEditorTool
 
-    [Header("--- Sound Effects")]
+    [Header("--- Sound Effects (fallback when the audio config has no music)")]
     [SerializeField] private AudioClip m_musicLoops;
     [SerializeField] private float m_masterSoundVolume = 0.8f;
 
-    private int m_baseComboMultiplier = 1;
-    private int m_baseScore = 600;
     private GameState m_gameState;
     private int m_currentMoveLeft;
     private int m_currentScore;
     private int m_currentObjectiveScore;
-    private Coroutine m_pendingWinLoseCheck;
     private bool m_hasStartedGame;
     private bool m_isMainMenuOpen = true;
+    private bool m_isRestarting;
+    private bool m_targetReachedShown;
     private GameState m_stateBeforeMenu = GameState.Busy;
+    private int m_session;              // bumped on every new game so old win / lose sequences cannot show popups
+    private Coroutine m_endSequence;
+
+    void Awake()
+    {
+        // big combos run hundreds of small tweens at once
+        DG.Tweening.DOTween.SetTweensCapacity(1000, 250);
+        if (m_config == null)
+        {
+            Debug.LogWarning("GameMaster: no Match3Config assigned, using defaults. Run Tools > Match3 > Setup Xmas Polish.");
+            m_config = ScriptableObject.CreateInstance<Match3Config>();
+        }
+        if (m_vfxConfig == null)
+            m_vfxConfig = ScriptableObject.CreateInstance<Match3VfxConfig>();
+        if (m_audioConfig == null)
+            m_audioConfig = ScriptableObject.CreateInstance<Match3AudioConfig>();
+    }
 
     void Start()
     {
         m_gameState = GameState.Busy;
+        // Frame the camera for this level now, so nothing in the world jumps when the board is built
+        if (m_selectedLevel != null)
+            BoardCameraFraming.Frame(Camera.main, m_selectedLevel.width, m_selectedLevel.height, m_boardGenerator.GetCellSize());
+        foreach (var snow in FindObjectsByType<SnowfallEffect>(FindObjectsSortMode.None))
+            snow.Snap();
+
+        m_gameUI.SetAudio(m_audioConfig);
         m_gameUI.InitializeMenu(OnPlayButton, OnBackToMainMenu);
+        SoundManager.PlayMusicFadeIn(GetMusic(), m_audioConfig.menuMusicVolume, m_audioConfig.musicFadeDuration * 1.5f);
     }
+
+    AudioClip GetMusic() => m_audioConfig.music != null ? m_audioConfig.music : m_musicLoops;
 
     private void OnPlayButton()
     {
         m_isMainMenuOpen = false;
+        SoundManager.FadeMusicTo(m_audioConfig.musicVolume, m_audioConfig.musicFadeDuration);
         if (!m_hasStartedGame)
         {
             m_hasStartedGame = true;
-            SoundManager.PlaySound(m_musicLoops, true, true);
-            SoundManager.AdjustVolumeMusic(0.5f);
             m_boardGameplay.UpdateGameplayState(GameState.Busy);
-            StartCoroutine(InitiateGame());
+            StartCoroutine(InitiateGame(m_gameUI.MenuFadeDuration * 0.6f));
             return;
         }
 
@@ -57,15 +86,20 @@ public class GameMaster : MonoBehaviour
         m_isMainMenuOpen = true;
         m_gameState = GameState.Busy;
         m_boardGameplay.UpdateGameplayState(m_gameState);
+        SoundManager.FadeMusicTo(m_audioConfig.menuMusicVolume, m_audioConfig.musicFadeDuration);
     }
 
-    IEnumerator InitiateGame()
+    IEnumerator InitiateGame(float delay)
     {
-        yield return new WaitUntil(() => m_gameState == GameState.Busy);
-        m_boardGenerator.Init(this, m_selectedLevel);
-        m_boardVisual.Init(this, m_boardGenerator);
-        m_boardGameplay.Init(this, m_boardGenerator, m_boardVisual);
+        if (delay > 0f)
+            yield return new WaitForSeconds(delay);
+        SetGameState(GameState.Busy);
+        m_session++;
+        m_boardGenerator.Init(this, m_selectedLevel, m_config);
+        m_boardVisual.Init(this, m_boardGenerator, m_config, m_vfxConfig, m_audioConfig);
+        m_boardGameplay.Init(this, m_boardGenerator, m_boardVisual, m_config);
         m_currentScore = 0;
+        m_targetReachedShown = false;
         m_currentMoveLeft = m_selectedLevel.moveAmount;
         m_gameUI.UpdateLevelName(m_selectedLevel.levelName);
 
@@ -82,43 +116,84 @@ public class GameMaster : MonoBehaviour
         }
         m_gameUI.UpdateMoveLeft(m_currentMoveLeft);
         m_gameUI.UpdateScore(m_currentScore);
+
+        yield return StartCoroutine(m_boardVisual.IEBuildBoard());
+        SetGameState(GameState.PlayerMove);
     }
 
-    private void CheckWinLoseCondition()
+    //--------------------------------------------------------------------
+    // Called by BoardGameplay when a move (and all its cascades) has finished
+    //--------------------------------------------------------------------
+    public void OnTurnResolved()
     {
-        // Cancel previous pending check to prevent multiple simultaneous checks
-        if (m_pendingWinLoseCheck != null)
-            StopCoroutine(m_pendingWinLoseCheck);
-        
-        m_pendingWinLoseCheck = StartCoroutine(IEDelayPopup());
-    }
-
-    private void CleanAll()
-    {
-        //HoanDN Reset all here
-        m_gameState = GameState.GameOver;
-        StartCoroutine(m_boardVisual.IECleanAllVisual());
-        m_gameUI.ResetAll();
-    }
-
-    IEnumerator IEDelayPopup()
-    {
-        yield return new WaitUntil(()=> m_gameState == GameState.PlayerMove);
+        bool reached = m_currentScore >= m_currentObjectiveScore;
+        if (m_gameState == GameState.GameOver || m_endSequence != null)
+            return;
+        if (reached && (m_config.winWhenTargetReached || m_currentMoveLeft <= 0))
+        {
+            m_endSequence = StartCoroutine(IEWinSequence(m_session));
+            return;
+        }
         if (m_currentMoveLeft <= 0)
         {
-            m_gameState = GameState.GameOver;
-            if (m_currentScore >= m_currentObjectiveScore)
-                m_gameUI.OnWinPopup();
-            else
-                m_gameUI.OnLosePopup();
-            yield break;
+            m_endSequence = StartCoroutine(IELoseSequence(m_session));
+            return;
         }
+        SetGameState(GameState.PlayerMove);
+    }
+
+    IEnumerator IEWinSequence(int session)
+    {
+        SetGameState(GameState.GameOver);
+        if (!m_targetReachedShown)
+        {
+            m_targetReachedShown = true;
+            m_gameUI.ShowTargetReached();
+            yield return new WaitForSeconds(1.4f);
+        }
+        if (m_config.playBonusFinale && m_currentMoveLeft > 0)
+        {
+            yield return StartCoroutine(m_boardGameplay.IEPlayFinale(m_currentMoveLeft, () =>
+            {
+                m_currentMoveLeft = Mathf.Max(0, m_currentMoveLeft - 1);
+                m_gameUI.UpdateMoveLeft(m_currentMoveLeft);
+                AddScore(m_config.finaleBonusPerMove);
+            }));
+            yield return new WaitForSeconds(0.5f);
+        }
+        if (session == m_session)
+            m_gameUI.OnWinPopup();
+        m_endSequence = null;
+    }
+
+    IEnumerator IELoseSequence(int session)
+    {
+        SetGameState(GameState.GameOver);
+        yield return new WaitForSeconds(0.5f);
+        if (session == m_session)
+            m_gameUI.OnLosePopup();
+        m_endSequence = null;
     }
 
     public void OnButtonRetry()
     {
-        CleanAll();
-        StartCoroutine(InitiateGame());
+        if (m_isRestarting)
+            return;
+        StartCoroutine(IERetry());
+    }
+
+    IEnumerator IERetry()
+    {
+        m_isRestarting = true;
+        if (m_endSequence != null)
+            StopCoroutine(m_endSequence);
+        m_endSequence = null;
+        m_boardGameplay.StopAllCoroutines(); // a move still resolving would keep touching the old board
+        SetGameState(GameState.GameOver);
+        m_gameUI.ResetAll();
+        yield return StartCoroutine(m_boardVisual.IECleanAllVisual());
+        yield return StartCoroutine(InitiateGame(0f));
+        m_isRestarting = false;
     }
 
     public void OnMoveSpend()
@@ -147,20 +222,13 @@ public class GameMaster : MonoBehaviour
         return m_gameState;
     }
 
-    public void AddScore(int clearedCount)
+    // Points are worked out by BoardGameplay (match size, specials, cascades)
+    public void AddScore(int points)
     {
-        int comboMultiplier = m_baseComboMultiplier;
-        if (clearedCount == 4)
-            comboMultiplier += 1;
-        else if (clearedCount > 4)
-            comboMultiplier += 2;
-        
-        int lengthBonus = clearedCount * m_baseScore;
-        int totalScore = lengthBonus * comboMultiplier; // FIXED: Use comboMultiplier instead of m_baseComboMultiplier
-
-        m_currentScore += totalScore;
+        if (points <= 0)
+            return;
+        m_currentScore += points;
         m_gameUI.UpdateScore(m_currentScore);
-        CheckWinLoseCondition();
     }
 
     public float GetMasterSoundVolume()

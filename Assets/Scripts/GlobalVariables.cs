@@ -25,6 +25,24 @@ public class GlobalFunction
                 list.RemoveAt(i);
         }
     }
+
+    //----------------------------------------
+    // Two cells can be part of the same match: both hold a gem of the same type,
+    // and neither is a colour bomb (a colour bomb has no colour of its own).
+    //----------------------------------------
+    public static bool CanMatch(CellData a, CellData b)
+    {
+        if (a == null || b == null)
+            return false;
+        if (a.specialType == GemSpecialType.BombClearSameGem || b.specialType == GemSpecialType.BombClearSameGem)
+            return false;
+        return CompareGemType(a.currentContainedGem, b.currentContainedGem);
+    }
+
+    public static bool IsLineBomb(GemSpecialType type)
+    {
+        return type == GemSpecialType.BombHorizontal || type == GemSpecialType.BombVertical;
+    }
     //----------------------------------------
 }
 public enum GameState
@@ -47,13 +65,15 @@ public enum GemType
     Circle,
     RandomGenerate
 }
+// NOTE: keep the order (values are serialized in level assets). New types go at the end.
 public enum GemSpecialType
 {
     None,
-    BombSquare,
-    BombVertical,
-    BombHorizontal,
-    BombClearSameGem
+    BombSquare,        // L / T / + shape  -> explodes in a square
+    BombVertical,      // match-4          -> clears one column
+    BombHorizontal,    // match-4          -> clears one row
+    BombClearSameGem,  // match-5 in a line -> colour bomb, clears every gem of one type
+    Seeker             // 2x2 square       -> clears a plus around itself, then flies to a gem and clears it
 }
 public enum CellType
 {

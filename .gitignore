@@ -99,3 +99,9 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# ElevenLabs raw takes + listening page (game-ready copies live in Assets/SFX)
+/Audio-work/takes/
+/Audio-work/download_args.json
+/Audio-work/status1.json
+/Audio-work/sessions.json

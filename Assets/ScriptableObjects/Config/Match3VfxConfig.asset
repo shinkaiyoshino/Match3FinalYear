@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaee3fe9342effa42a10d2adc00af249, type: 3}
+  m_Name: Match3VfxConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Match3VfxConfig
+  lineHorizontalOverlay: {fileID: 21300000, guid: 1f8606666fb9abb48aafe08136cb537f, type: 3}
+  lineVerticalOverlay: {fileID: 21300000, guid: a66b37350614a2949bcb7f2825e1fbe9, type: 3}
+  squareBombOverlay: {fileID: 21300000, guid: 9ea219af143156143aef9202504204f5, type: 3}
+  seekerOverlay: {fileID: 21300000, guid: 70e9416d85765ce4dbf1c83048dacedc, type: 3}
+  colorBombSprite: {fileID: 21300000, guid: 28dc21e4999f8b54f95008fd9a3b42ad, type: 3}
+  specialPulsePeriod: 1.6
+  selectionFrame: {fileID: 21300000, guid: 1a2aeda1400fba74494826eb8880eb26, type: 3}
+  selectionColor: {r: 1, g: 0.95, b: 0.7, a: 0.9}
+  hintColor: {r: 1, g: 1, b: 1, a: 0.75}
+  matchBurst: {fileID: 7647727299033078802, guid: a442595c388166d4aaf6bfc7c6b13dfb, type: 3}
+  specialCreated: {fileID: 4562558519306946494, guid: 09c8593d83c3ae848a3e1cc9855ff04d, type: 3}
+  lineBeam: {fileID: 7215114510511886408, guid: 0c2b502f77c552a44a7e24bf0033a554, type: 3}
+  squareBlast: {fileID: 5367316195946706243, guid: bb16e609a0b6a444094067a67941d07a, type: 3}
+  colorRay: {fileID: 486235732679482105, guid: decc8bb5fb0cbcc44bb35d3dc7ece104, type: 3}
+  colorBurst: {fileID: 5752694189906178590, guid: 7724e63ae5eb3f741be8a55239c1cbdd, type: 3}
+  seekerProjectile: {fileID: 7967453306594615842, guid: ae72daa0c968a7e42a7d3175294cbb3f, type: 3}
+  comboFlash: {fileID: 1598053853896350819, guid: ce33e863eabee5e44915b518e39619a2, type: 3}
+  scorePopup: {fileID: 2294383461636222379, guid: 7c6e9756c9d772b4aad093a4a0dffb6a, type: 3}
+  gemColors:
+  - gemType: 1
+    color: {r: 0.62, g: 0.86, b: 0.3, a: 1}
+  - gemType: 2
+    color: {r: 0.95, g: 0.36, b: 0.4, a: 1}
+  - gemType: 3
+    color: {r: 0.35, g: 0.75, b: 0.98, a: 1}
+  - gemType: 4
+    color: {r: 0.72, g: 0.5, b: 0.95, a: 1}
+  - gemType: 5
+    color: {r: 1, g: 0.62, b: 0.25, a: 1}

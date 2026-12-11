@@ -9,10 +9,12 @@ public class BoardGenerator : MonoBehaviour
     [SerializeField] private Transform m_gridContainer;
 
     private GameMaster m_gameMaster;
+    private Match3Config m_config;
     private CustomGrid2D<RuntimeCell> m_runtimeGrid;
     private List<GemScriptableObj> m_gemPool = new List<GemScriptableObj>();
     private LevelScriptableObj m_runtimeOnlyLevel;
     private LevelScriptableObj m_selectedLevel;
+    private CellData[,] m_cells;                   // O(1) lookup of the runtime cells (same objects as m_runtimeOnlyLevel.levelCellList)
 
     //small runtime wrapper to ref grid
     private class RuntimeCell
@@ -27,10 +29,11 @@ public class BoardGenerator : MonoBehaviour
     }
 
     #region ------------ Public Initial Func
-    public void Init(GameMaster gameMaster, LevelScriptableObj selectedLevel)
+    public void Init(GameMaster gameMaster, LevelScriptableObj selectedLevel, Match3Config config)
     {
         m_gameMaster = gameMaster;
         m_selectedLevel = selectedLevel;
+        m_config = config;
         GenerateLevel();
     }
     #endregion
@@ -87,6 +90,7 @@ public class BoardGenerator : MonoBehaviour
             newCell.y = cell.y;
             newCell.cellTypeInfo = cell.cellTypeInfo;
             newCell.currentContainedGem = cell.currentContainedGem;
+            newCell.specialType = cell.specialType;
             cloneLevel.levelCellList.Add(newCell);
         }
     }
@@ -110,9 +114,17 @@ public class BoardGenerator : MonoBehaviour
     //----------------------------------------
     void GenerateValidBoardLoop()
     {
+        //Keep the designer's original gems so every retry starts from the level file again
+        EnsureLevelCellListExists();
+        var designed = new Dictionary<CellData, GemScriptableObj>();
+        foreach (var c in m_runtimeOnlyLevel.levelCellList)
+            designed[c] = c.currentContainedGem;
+
         int tries = 0;
         do
         {
+            foreach (var pair in designed)
+                pair.Key.currentContainedGem = pair.Value;
             GenerateBoardPreventMatches();
             tries++;
             if (tries >= m_maxGenerateTries)
@@ -121,23 +133,19 @@ public class BoardGenerator : MonoBehaviour
                 break;
             }
         } while (!IsTherePossibleMove());
-        Debug.Log("BoardGenerator: finished generating board (no initial matches, at least one move).");
     }
 
     //----------------------------------------
-    // Generate board while avoid having match-3 at initial case
+    // Generate board while avoid having match-3 (and 2x2 squares) at initial case
     //----------------------------------------
     void GenerateBoardPreventMatches()
     {
-        //Ensure levelCellList exists (if not, generate new)
-        EnsureLevelCellListExists();
-
         //Fill cells left-to-right, bottom-to-top (same as your CustomGrid2D)
         for (int x = 0; x < m_runtimeGrid.GetWidth(); x++)
         {
             for (int y = 0; y < m_runtimeGrid.GetHeight(); y++)
             {
-                CellData levelCellData = GetLevelCellDataByPos(x, y);
+                CellData levelCellData = m_cells[x, y];
                 if (levelCellData == null)
                 {
                     Debug.LogError($"ERROR-BoardGenerator: no CellData at {x},{y}");
@@ -145,21 +153,17 @@ public class BoardGenerator : MonoBehaviour
                 }
 
                 //If this cell is blocked, clear any gem
-                if (levelCellData.cellTypeInfo != null && levelCellData.cellTypeInfo.cellType == CellType.Blocked)
+                if (levelCellData.IsBlocked)
                 {
-                    levelCellData.currentContainedGem = null;
+                    levelCellData.ClearContent();
                     continue;
                 }
 
                 //If the level file specifies a concrete gem that is NOT the random placeholder, keep it.
-                //Otherwise we choose a random gem from the available pool, but we ensure it doesn't create a 3-in-row.
+                //Otherwise we choose a random gem from the available pool, but we ensure it doesn't create a match.
                 GemScriptableObj currentGem = levelCellData.currentContainedGem;
-                bool isRandom = (currentGem == null) || IsRandomGeneratedGem(currentGem);
-                if (isRandom)
-                {
-                    //pick a random valid gem that will not create immediate match
+                if (IsRandomGeneratedGem(currentGem))
                     levelCellData.currentContainedGem = GetRandomValidGem(x, y);
-                }
 
                 //Write back to the grid's internal CellData (CustomGrid2D made one on initialization)
                 m_runtimeGrid.SetupCellData(x, y, levelCellData.cellTypeInfo, levelCellData.currentContainedGem);
@@ -168,7 +172,7 @@ public class BoardGenerator : MonoBehaviour
     }
 
     //----------------------------------------
-    // Ensure levelSO.levelCellList not empty
+    // Ensure levelSO.levelCellList not empty + build the 2D lookup
     //----------------------------------------
     void EnsureLevelCellListExists()
     {
@@ -178,57 +182,44 @@ public class BoardGenerator : MonoBehaviour
             m_runtimeOnlyLevel.levelCellList = new List<CellData>();
         }
 
-        for (int x = 0; x < m_runtimeGrid.GetWidth(); x++)
+        int width = m_runtimeGrid.GetWidth();
+        int height = m_runtimeGrid.GetHeight();
+        m_cells = new CellData[width, height];
+        foreach (CellData cellData in m_runtimeOnlyLevel.levelCellList)
         {
-            for (int y = 0; y < m_runtimeGrid.GetHeight(); y++)
+            if (cellData.x >= 0 && cellData.y >= 0 && cellData.x < width && cellData.y < height && m_cells[cellData.x, cellData.y] == null)
+                m_cells[cellData.x, cellData.y] = cellData;
+        }
+
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
             {
-                bool found = false;
-                foreach (CellData cellData in m_runtimeOnlyLevel.levelCellList)
+                if (m_cells[x, y] != null)
                 {
-                    if (cellData.x == x && cellData.y == y)
-                    {
-                        found = true;
-                        break;
-                    }
+                    if (m_cells[x, y].cellTypeInfo == null)
+                        m_cells[x, y].cellTypeInfo = m_runtimeOnlyLevel.availableCellTypeList[0];
+                    continue;
                 }
-                if (!found)
-                {
-                    var newCell = new CellData { x = x, y = y, cellTypeInfo = m_runtimeOnlyLevel.availableCellTypeList[0], currentContainedGem = null };
-                    m_runtimeOnlyLevel.levelCellList.Add(newCell);
-                }
+                var newCell = new CellData { x = x, y = y, cellTypeInfo = m_runtimeOnlyLevel.availableCellTypeList[0], currentContainedGem = null };
+                m_runtimeOnlyLevel.levelCellList.Add(newCell);
+                m_cells[x, y] = newCell;
             }
         }
     }
 
     //----------------------------------------
-    // Return a CellData from the levelSO list by x,y
-    //----------------------------------------
-    CellData GetLevelCellDataByPos(int x, int y)
-    {
-        foreach (CellData cellData in m_runtimeOnlyLevel.levelCellList)
-            if (cellData.x == x && cellData.y == y) 
-                return cellData;
-        return null;
-    }
-
-    //----------------------------------------
-    // Check if current gem is random generate type
+    // Check if current gem is random generate type (an empty slot is random too)
     //----------------------------------------
     bool IsRandomGeneratedGem(GemScriptableObj gemSO)
     {
         if (gemSO == null)
-        {
-            Debug.LogError("-- No Gem Found! --");
             return true;
-        }
-        var gemType = gemSO.gemType;
-        if (gemType.Equals(GemType.RandomGenerate))
-            return true;
-        return false;
+        return gemSO.gemType == GemType.RandomGenerate;
     }
 
     //----------------------------------------
-    // Pick a random gem that valid (not create match-3 case at (x,y))
+    // Pick a random gem that valid (not create match-3 / 2x2 square at (x,y))
     //----------------------------------------
     GemScriptableObj GetRandomValidGem(int x, int y)
     {
@@ -239,61 +230,53 @@ public class BoardGenerator : MonoBehaviour
         List<GemScriptableObj> validGemPool = new List<GemScriptableObj>(m_gemPool);
 
         //Check cell left 2:
-        if (x >= 2)
-        {
-            CellData left1 = GetLevelCellDataByPos(x - 1, y);
-            CellData left2 = GetLevelCellDataByPos(x - 2, y);
-            if (left1 != null && left2 != null && left1.currentContainedGem != null && left2.currentContainedGem != null)
-            {
-                if (GlobalFunction.CompareGemType(left1.currentContainedGem, left2.currentContainedGem))
-                    GlobalFunction.RemoveGemTypeFromList(validGemPool, left1.currentContainedGem);
-            }
-        }
+        CellData left1 = GetCellData(x - 1, y);
+        CellData left2 = GetCellData(x - 2, y);
+        if (left1 != null && left2 != null && GlobalFunction.CompareGemType(left1.currentContainedGem, left2.currentContainedGem))
+            GlobalFunction.RemoveGemTypeFromList(validGemPool, left1.currentContainedGem);
 
         //Check cell down 2:
-        if (y >= 2)
+        CellData down1 = GetCellData(x, y - 1);
+        CellData down2 = GetCellData(x, y - 2);
+        if (down1 != null && down2 != null && GlobalFunction.CompareGemType(down1.currentContainedGem, down2.currentContainedGem))
+            GlobalFunction.RemoveGemTypeFromList(validGemPool, down1.currentContainedGem);
+
+        //Check 2x2 square (left, down, down-left)
+        if (IsSquareMatchEnabled())
         {
-            CellData down1 = GetLevelCellDataByPos(x, y - 1);
-            CellData down2 = GetLevelCellDataByPos(x, y - 2);
-            if (down1 != null && down2 != null && down1.currentContainedGem != null && down2.currentContainedGem != null)
-            {
-                if (GlobalFunction.CompareGemType(down1.currentContainedGem, down2.currentContainedGem))
-                    GlobalFunction.RemoveGemTypeFromList(validGemPool, down1.currentContainedGem);
-            }
+            CellData downLeft = GetCellData(x - 1, y - 1);
+            if (left1 != null && down1 != null && downLeft != null &&
+                GlobalFunction.CompareGemType(left1.currentContainedGem, down1.currentContainedGem) &&
+                GlobalFunction.CompareGemType(left1.currentContainedGem, downLeft.currentContainedGem))
+                GlobalFunction.RemoveGemTypeFromList(validGemPool, left1.currentContainedGem);
         }
 
         //In case there no valid gem, just put random
         if (validGemPool.Count == 0)
-        {
-            Debug.LogError($"RANDOM GEM NO FILTER AT {x}-{y}");
             return m_gemPool[Random.Range(0, m_gemPool.Count)];
-        }
 
         return validGemPool[Random.Range(0, validGemPool.Count)];
     }
 
+    bool IsSquareMatchEnabled() => m_config == null || m_config.squareMatchCreatesSeeker;
+
     //----------------------------------------
-    // Validate if the swap is match 3
+    // Validate if the swap is a valid move
     //----------------------------------------
-    bool IsSwapMoveClearGem(int x1, int y1, int x2, int y2)
+    bool IsSwapMoveValid(CellData cell1, CellData cell2)
     {
-        CellData cell1 = GetLevelCellDataByPos(x1, y1);
-        CellData cell2 = GetLevelCellDataByPos(x2, y2);
-        if (cell1 == null || cell2 == null) return false;
+        if (cell1 == null || cell2 == null || cell1.IsBlocked || cell2.IsBlocked || !cell1.HasGem || !cell2.HasGem)
+            return false;
 
-        GemScriptableObj g1 = cell1.currentContainedGem;
-        GemScriptableObj g2 = cell2.currentContainedGem;
+        // Colour bomb swaps with anything; two specials always combine
+        if (cell1.specialType == GemSpecialType.BombClearSameGem || cell2.specialType == GemSpecialType.BombClearSameGem)
+            return true;
+        if (cell1.HasSpecial && cell2.HasSpecial)
+            return true;
 
-        // swap
-        cell1.currentContainedGem = g2;
-        cell2.currentContainedGem = g1;
-
-        bool result = IsThereMatchAt(x1, y1) || IsThereMatchAt(x2, y2);
-
-        // swap back
-        cell1.currentContainedGem = g1;
-        cell2.currentContainedGem = g2;
-
+        CellData.SwapContent(cell1, cell2);
+        bool result = IsThereMatchAt(cell1.x, cell1.y) || IsThereMatchAt(cell2.x, cell2.y);
+        CellData.SwapContent(cell1, cell2);
         return result;
     }
     #endregion
@@ -312,126 +295,93 @@ public class BoardGenerator : MonoBehaviour
     {
         return m_gemPool[Random.Range(0, m_gemPool.Count)];
     }
+    public List<GemScriptableObj> GetGemPool() => m_gemPool;
     public CellData GetCellDataFromWorldPos(Vector2 pos)
     {
         m_runtimeGrid.GetXY(pos, out int x, out int y);
-        if (x < 0 || y < 0 || x >= m_runtimeGrid.GetWidth() || y >= m_runtimeGrid.GetHeight())
-            return null;
-        return m_runtimeGrid.GetCellData(x, y);
+        return GetCellData(x, y);
     }
     public CellData GetCellData(int x, int y)
     {
-        return m_runtimeOnlyLevel.levelCellList.Find(c => c.x == x && c.y == y);
+        if (m_cells == null || x < 0 || y < 0 || x >= m_cells.GetLength(0) || y >= m_cells.GetLength(1))
+            return null;
+        return m_cells[x, y];
     }
+    public bool IsInside(int x, int y) => m_cells != null && x >= 0 && y >= 0 && x < m_cells.GetLength(0) && y < m_cells.GetLength(1);
+
     public bool IsTherePossibleMove()
     {
-        for (int x = 0; x < m_runtimeGrid.GetWidth(); x++)
+        return FindPossibleMove(out _, out _);
+    }
+
+    // Finds a swap that makes a match / combo (used for the shuffle check and for the hint)
+    public bool FindPossibleMove(out CellData from, out CellData to)
+    {
+        from = null; to = null;
+        for (int x = 0; x < GetWidth(); x++)
         {
-            for (int y = 0; y < m_runtimeGrid.GetHeight(); y++)
+            for (int y = 0; y < GetHeight(); y++)
             {
-                CellData unavailiableCell = GetLevelCellDataByPos(x, y);
-                if (unavailiableCell == null)
-                    continue;
-                if (unavailiableCell.cellTypeInfo != null && unavailiableCell.cellTypeInfo.cellType == CellType.Blocked)
+                CellData cell = GetCellData(x, y);
+                if (cell == null || cell.IsBlocked || !cell.HasGem)
                     continue;
 
-                // Try swap with gem on the right
-                if (x < m_runtimeGrid.GetWidth() - 1)
-                {
-                    CellData testSwapGem = GetLevelCellDataByPos(x + 1, y);
-                    if (testSwapGem != null && !(testSwapGem.cellTypeInfo != null && testSwapGem.cellTypeInfo.cellType == CellType.Blocked))
-                        if (IsSwapMoveClearGem(x, y, x + 1, y)) return true;
-                }
-
-                // Try swap with upper gem
-                if (y < m_runtimeGrid.GetHeight() - 1)
-                {
-                    CellData testSwapGem = GetLevelCellDataByPos(x, y + 1);
-                    if (testSwapGem != null && !(testSwapGem.cellTypeInfo != null && testSwapGem.cellTypeInfo.cellType == CellType.Blocked))
-                        if (IsSwapMoveClearGem(x, y, x, y + 1)) return true;
-                }
+                // Try swap with gem on the right, then with the upper gem
+                CellData right = GetCellData(x + 1, y);
+                if (IsSwapMoveValid(cell, right)) { from = cell; to = right; return true; }
+                CellData up = GetCellData(x, y + 1);
+                if (IsSwapMoveValid(cell, up)) { from = cell; to = up; return true; }
             }
         }
         return false;
     }
+
+    public bool HasAnyMatchOnBoard()
+    {
+        for (int x = 0; x < GetWidth(); x++)
+            for (int y = 0; y < GetHeight(); y++)
+                if (IsThereMatchAt(x, y))
+                    return true;
+        return false;
+    }
+
     public bool IsThereMatchAt(int x, int y)
     {
-        CellData checkGem = GetLevelCellDataByPos(x, y);
-        if (checkGem == null || checkGem.currentContainedGem == null)
+        CellData checkCell = GetCellData(x, y);
+        if (checkCell == null || !checkCell.HasGem || checkCell.specialType == GemSpecialType.BombClearSameGem)
             return false;
-
-        GemScriptableObj checkGemData = checkGem.currentContainedGem;
 
         //--- Horizontal check
         int count = 1;
-        //---- Start checking to the left
-        int i = x - 1;
-        while (i >= 0)
-        {
-            CellData cellData = GetLevelCellDataByPos(i, y);
-            if (cellData == null || cellData.currentContainedGem == null)
-                break;
-            if (GlobalFunction.CompareGemType(cellData.currentContainedGem, checkGemData))
-            {
-                count++;
-                i--;
-            }
-            else
-                break;
-        }
-        //---- Start checking to the right
-        i = x + 1;
-        while (i < m_runtimeGrid.GetWidth())
-        {
-            CellData cd = GetLevelCellDataByPos(i, y);
-            if (cd == null || cd.currentContainedGem == null)
-                break;
-            if (GlobalFunction.CompareGemType(cd.currentContainedGem, checkGemData))
-            {
-                count++;
-                i++;
-            }
-            else
-                break;
-        }
+        for (int i = x - 1; GlobalFunction.CanMatch(checkCell, GetCellData(i, y)); i--) count++;
+        for (int i = x + 1; GlobalFunction.CanMatch(checkCell, GetCellData(i, y)); i++) count++;
         if (count >= 3)
             return true;
 
         //--- Vertical check
         count = 1;
-        //---- Start checking downard
-        int j = y - 1;
-        while (j >= 0)
-        {
-            CellData cd = GetLevelCellDataByPos(x, j);
-            if (cd == null || cd.currentContainedGem == null)
-                break;
-            if (GlobalFunction.CompareGemType(cd.currentContainedGem, checkGemData))
-            {
-                count++;
-                j--;
-            }
-            else
-                break;
-        }
-        //---- Start checking upward
-        j = y + 1;
-        while (j < m_runtimeGrid.GetHeight())
-        {
-            CellData cd = GetLevelCellDataByPos(x, j);
-            if (cd == null || cd.currentContainedGem == null)
-                break;
-            if (GlobalFunction.CompareGemType(cd.currentContainedGem, checkGemData))
-            {
-                count++;
-                j++;
-            }
-            else
-                break;
-        }
+        for (int j = y - 1; GlobalFunction.CanMatch(checkCell, GetCellData(x, j)); j--) count++;
+        for (int j = y + 1; GlobalFunction.CanMatch(checkCell, GetCellData(x, j)); j++) count++;
         if (count >= 3)
             return true;
 
+        //--- 2x2 square check (any of the 4 squares that contain this cell)
+        if (IsSquareMatchEnabled())
+        {
+            for (int dx = -1; dx <= 0; dx++)
+            {
+                for (int dy = -1; dy <= 0; dy++)
+                {
+                    CellData a = GetCellData(x + dx, y + dy);
+                    CellData b = GetCellData(x + dx + 1, y + dy);
+                    CellData c = GetCellData(x + dx, y + dy + 1);
+                    CellData d = GetCellData(x + dx + 1, y + dy + 1);
+                    if (GlobalFunction.CanMatch(checkCell, a) && GlobalFunction.CanMatch(checkCell, b) &&
+                        GlobalFunction.CanMatch(checkCell, c) && GlobalFunction.CanMatch(checkCell, d))
+                        return true;
+                }
+            }
+        }
         return false;
     }
     #endregion

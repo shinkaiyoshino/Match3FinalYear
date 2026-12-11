@@ -5,7 +5,8 @@ using Sirenix.OdinInspector;
 using UnityEngine.UI;
 using System;
 
-public class CustomGrid2D<TCellObject> : MonoBehaviour
+// Plain C# grid helper (was a MonoBehaviour created with 'new', which Unity warns about)
+public class CustomGrid2D<TCellObject>
 {
     private int m_width;
     private int m_height;
@@ -13,10 +14,6 @@ public class CustomGrid2D<TCellObject> : MonoBehaviour
     private Transform m_grid2DContainer;
     private TCellObject[,] m_cellArray;
     private CellData[,] m_cellsDataArray;
-
-    [Title("-- Debug Attributes")]
-    [SerializeField] private TextMeshProUGUI m_gridPosTxt;
-    [SerializeField] private int m_textSize = 20;
 
     public CustomGrid2D(int width, int height, float cellSize, bool isDebug, Transform grid2DContainer, Func<CustomGrid2D<TCellObject>, int, int, TCellObject> cellObject)
     {
@@ -118,16 +115,8 @@ public class CustomGrid2D<TCellObject> : MonoBehaviour
 
     public void UpdateCamera(Transform cameraTransform = null)
     {
-        float gridWorldWidth = m_width * m_cellSize;
-        float gridWorldHeight = m_height * m_cellSize;
-        Vector2 gridCenter = new Vector2(gridWorldWidth / 2f, gridWorldHeight / 2f);
         Camera camera = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main;
-        camera.transform.position = new Vector3(gridCenter.x, gridCenter.y, -10);
-
-        float extraSize = 5f;
-        float sizeByHeight = gridWorldHeight / 2f + extraSize;
-        float sizeByWidth = gridWorldWidth / (2f * camera.aspect) + extraSize;
-        camera.orthographicSize = Mathf.Max(sizeByHeight, sizeByWidth);
+        BoardCameraFraming.Frame(camera, m_width, m_height, m_cellSize);
     }
 
 

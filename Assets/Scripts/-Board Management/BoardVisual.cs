@@ -1,10 +1,10 @@
 using DG.Tweening;
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
 
+// Everything the player SEES on the board. BoardGameplay changes the data first, then asks this class to animate it.
+// Every appear / disappear / move here is a tween (no instant pops): see Match3Config timings.
 public class BoardVisual : MonoBehaviour
 {
     [Header("--- References")]
@@ -13,444 +13,563 @@ public class BoardVisual : MonoBehaviour
     [SerializeField] private Transform m_cameraTransform;
     [SerializeField] private Transform m_gridContainer;
 
-    [Header("--- Sound Effects")]
-    [SerializeField] private AudioClip m_popupBoardSoundEff;
-    [SerializeField] private AudioClip m_match3SoundEff;
-    [SerializeField] private AudioClip m_selectSoundEff;
-    
-    [Header("--- Sound Settings")]
-    [SerializeField] private float m_spawnSoundVolume = 0.3f;
-    [SerializeField] private float m_matchSoundVolume = 0.6f;
-    [SerializeField] private float m_selectSoundVolume = 0.5f;
+    [Header("--- Look")]
+    [Tooltip("Gems cleared by one match pop one after another this far apart (seconds)")]
+    [SerializeField] private float m_matchClearStagger = 0.035f;
+    [Tooltip("Show a floating score where gems are cleared")]
+    [SerializeField] private bool m_showScorePopups = true;
 
     private CustomGrid2D<RuntimeVisualCell> m_grid2D;
     private GameMaster m_gameMaster;
-    private RuntimeVisualCell[,] m_visualCellArr;
     private BoardGenerator m_generatedBoard;
-    private Sequence m_startAnimationSequence;
+    private Match3Config m_config;
+    private Match3VfxConfig m_vfx;
+    private Match3AudioConfig m_audio;
 
+    private GemView[,] m_views;
+    private SpriteRenderer[,] m_backgrounds;
     private Transform m_gemContainer;
     private Transform m_cellContainer;
+    private Transform m_fxContainer;
+    private readonly List<GemView> m_hinted = new List<GemView>();
 
-    public void Init(GameMaster gameMaster, BoardGenerator boardGenerator)
+    private int Width => m_generatedBoard.GetWidth();
+    private int Height => m_generatedBoard.GetHeight();
+    public float CellSize => m_generatedBoard.GetCellSize();
+
+    public void Init(GameMaster gameMaster, BoardGenerator boardGenerator, Match3Config config, Match3VfxConfig vfx, Match3AudioConfig audio)
     {
         m_generatedBoard = boardGenerator;
         m_gameMaster = gameMaster;
-        GeneratingBoardVisual();
+        m_config = config;
+        m_vfx = vfx;
+        m_audio = audio;
     }
 
-    #region +++++ Private Visual Logic
-    private void GeneratingBoardVisual()
+    #region +++++ Positions
+    public Vector3 CellCorner(int x, int y) => m_grid2D.GetWorldPos(x, y);
+    public Vector3 CellCenter(int x, int y) => m_grid2D.GetWorldPos(x, y) + new Vector3(CellSize, CellSize) * 0.5f;
+    public Vector3 CellCenter(CellData c) => CellCenter(c.x, c.y);
+    GemView View(CellData c) => c == null ? null : m_views[c.x, c.y];
+    #endregion
+
+    #region +++++ Build / exit
+    // Board appears with a soft diagonal wave (cells first, then gems)
+    public IEnumerator IEBuildBoard()
     {
-        //Set "State" to "busy" to generate board visual and animation
-        m_gameMaster.SetGameState(GameState.Busy);
+        int width = Width;
+        int height = Height;
+        m_grid2D = new CustomGrid2D<RuntimeVisualCell>(width, height, CellSize, false, m_gridContainer,
+            (grid, x, y) => new RuntimeVisualCell());
+        m_views = new GemView[width, height];
+        m_backgrounds = new SpriteRenderer[width, height];
 
-        //Init data
-        m_startAnimationSequence = DOTween.Sequence();
-        int width = m_generatedBoard.GetWidth();
-        int height = m_generatedBoard.GetHeight();
-        m_grid2D = new CustomGrid2D<RuntimeVisualCell>(width, height, m_generatedBoard.GetCellSize(), false, m_gridContainer,
-            (grid, x, y) => new RuntimeVisualCell(m_generatedBoard.GetLevelDataSO(), grid, x, y));
-        m_visualCellArr = m_grid2D.GetCellArr();
-        List<SpriteRenderer> backgroundSpriteRenderereList = new List<SpriteRenderer>();
-        List<SpriteRenderer> gemSpriteRenderereList = new List<SpriteRenderer>();
+        m_cellContainer = CreateContainer("CellContainer");
+        m_gemContainer = CreateContainer("GemContainer");
+        m_fxContainer = CreateContainer("FxContainer");
 
-        //Create Cell Container Transform
-        Transform cellContainer = new GameObject("CellContainer").transform;
-        cellContainer.SetParent(m_grid2D.GetGridContainer());
-        cellContainer.transform.position = Vector3.zero;
-        m_cellContainer = cellContainer;
-
-        //Create Gem Container Transform
-        Transform gemContainer = new GameObject("GemContainer").transform;
-        gemContainer.SetParent(m_grid2D.GetGridContainer());
-        gemContainer.transform.position = Vector3.zero;
-        m_gemContainer = gemContainer;
-
+        float total = m_config.boardBuildDuration;
+        float diagonalSteps = Mathf.Max(1, width + height - 2);
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
                 CellData cellData = m_generatedBoard.GetCellData(x, y);
-                var runtimeCell = m_grid2D.GetCellObject(x, y);
-                runtimeCell.cellData = cellData;
+                float delay = (x + (height - 1 - y)) / diagonalSteps * total * 0.6f;
 
                 //Setup Background cell
-                var cellBackground = Instantiate(m_cellBackgroundPrefab, m_grid2D.GetWorldPos(x, y), Quaternion.identity);
-                cellBackground.name = $"cell Bg: {cellData.x} - {cellData.y}";
-                cellBackground.transform.SetParent(m_cellContainer);
-                cellBackground.transform.localScale = Vector3.one * m_grid2D.GetCellSize();
-                runtimeCell.bgSpriteRenderer = cellBackground.Find("sprite").GetComponent<SpriteRenderer>();
-                if (cellData.cellTypeInfo.cellType == CellType.Blocked)
-                    runtimeCell.bgSpriteRenderer.sprite = cellData.cellTypeInfo.sprite;
-                backgroundSpriteRenderereList.Add(runtimeCell.bgSpriteRenderer);
+                var cellBackground = Instantiate(m_cellBackgroundPrefab, CellCorner(x, y), Quaternion.identity, m_cellContainer);
+                cellBackground.name = $"cell Bg: {x} - {y}";
+                cellBackground.localScale = Vector3.one * CellSize;
+                SpriteRenderer bg = cellBackground.Find("sprite").GetComponent<SpriteRenderer>();
+                if (cellData.IsBlocked && cellData.cellTypeInfo.sprite != null)
+                    bg.sprite = cellData.cellTypeInfo.sprite;
+                m_backgrounds[x, y] = bg;
+                Color bgColor = bg.color;
+                bg.color = new Color(bgColor.r, bgColor.g, bgColor.b, 0f);
+                bg.transform.localScale = Vector3.one * 0.6f;
+                seq.Insert(delay, bg.DOFade(bgColor.a, 0.3f).SetEase(Ease.OutSine));
+                seq.Insert(delay, bg.transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack));
 
                 //Setup Gem visual if exist
-                if (cellData.currentContainedGem != null)
+                if (cellData.HasGem)
                 {
-                    var visualGem = Instantiate(m_gemPrefab, m_grid2D.GetWorldPos(x, y), Quaternion.identity, m_grid2D.GetGridContainer());
-                    visualGem.name = $"Gem: {cellData.currentContainedGem.gemName}";
-                    visualGem.transform.SetParent(m_gemContainer);
-                    visualGem.transform.localScale = Vector3.one * m_grid2D.GetCellSize();
-                    runtimeCell.gemSpriteRenderer = visualGem.Find("sprite").GetComponent<SpriteRenderer>();
-                    runtimeCell.gemSpriteRenderer.sprite = cellData.currentContainedGem.sprite;
-                    gemSpriteRenderereList.Add(runtimeCell.gemSpriteRenderer);
+                    GemView view = CreateGemView(cellData, CellCorner(x, y));
+                    seq.Insert(delay + total * 0.35f, view.Appear(0.3f, 0f));
+                    m_views[x, y] = view;
                 }
             }
         }
-        
-        float timePosPerCell = 1f / backgroundSpriteRenderereList.Count;
-        float timePosPerGem = 1f / gemSpriteRenderereList.Count;
-        float speedTime = 1.25f;
-        SpawningAnimation(backgroundSpriteRenderereList, timePosPerCell / speedTime, isSilent: true);
-        SpawningAnimation(gemSpriteRenderereList, timePosPerGem / speedTime, isSilent: false);
-        m_startAnimationSequence.Play().OnComplete(() =>
-        {
-            m_gameMaster.SetGameState(GameState.PlayerMove);
-        });
+        // a few soft pops while the wave runs (not one per gem)
+        for (int i = 0; i < 5; i++)
+            seq.InsertCallback(total * 0.35f + i * total * 0.15f, () => Match3AudioConfig.Play(m_audio.gemPopIn));
+        yield return seq.WaitForCompletion();
     }
 
-    private void SpawningAnimation(List<SpriteRenderer> spriteRenderList, float animSpeedRate, bool isSilent = false)
+    Transform CreateContainer(string containerName)
     {
-        float i = 0;
-        int index = 0;
-        int soundInterval = 4; // Play sound every 4 gems instead of every 3
-        
-        foreach (var spriteRender in spriteRenderList)
-        {
-            i += animSpeedRate;
-            spriteRender.color = new Color(1, 1, 1, 0);
-            spriteRender.transform.localScale = Vector3.zero;
-            m_startAnimationSequence.Insert(i, spriteRender.DOFade(1, 0.3f));
-            m_startAnimationSequence.Join(spriteRender.transform.DOScale(1f, 0.3f).OnComplete(() =>
-            {
-                index++;
-                // Play sound less frequently and at lower volume to prevent overlap
-                if (!isSilent && index % soundInterval == 0 && index < 80)
-                {
-                    SoundManager.PlaySound(m_popupBoardSoundEff, false, volume: m_spawnSoundVolume);
-                }
-            }));
-        }
+        Transform t = new GameObject(containerName).transform;
+        t.SetParent(m_grid2D.GetGridContainer());
+        t.position = Vector3.zero;
+        return t;
     }
 
-    private void HidingAnimation(List<SpriteRenderer> spriteRenderList, float animSpeedRate)
+    GemView CreateGemView(CellData cellData, Vector3 rootPos)
     {
-        float i = 0;
-        int index = 0;
-        int soundInterval = 4;
-        
-        foreach (var spriteRender in spriteRenderList)
-        {
-            if (spriteRender == null)
-                continue;
-            i += animSpeedRate;
-            spriteRender.color = Color.white;
-            spriteRender.transform.localScale = Vector3.one;
-            m_startAnimationSequence.Insert(i, spriteRender.DOFade(0, 0.3f));
-            m_startAnimationSequence.Join(spriteRender.transform.DOScale(0, 0.3f).OnComplete(() =>
-            {
-                index++;
-                if (index % soundInterval == 0 && index < 80)
-                {
-                    SoundManager.PlaySound(m_popupBoardSoundEff, false, volume: m_spawnSoundVolume);
-                }
-            }));
-        }
+        Transform visualGem = Instantiate(m_gemPrefab, rootPos, Quaternion.identity, m_gemContainer);
+        visualGem.localScale = Vector3.one * CellSize;
+        GemView view = visualGem.GetComponent<GemView>();
+        if (view == null)
+            view = visualGem.gameObject.AddComponent<GemView>();
+        view.Setup(cellData.currentContainedGem, cellData.specialType, m_vfx);
+        return view;
     }
 
-    private bool IsValidLengthOfGrid(CellData cellData)
-    {
-        if (cellData.x >= m_grid2D.GetWidth() || cellData.y >= m_grid2D.GetHeight())
-            return false;
-        return true;
-    }
-    #endregion
-
-    #region +++++ Public visual logics (to be called by others *mostly gameplay script)
-    //--
-    public IEnumerator IESwapAnimation(CellData cell1, CellData cell2)
-    {
-        if (!IsValidLengthOfGrid(cell1) || !IsValidLengthOfGrid(cell2))
-        {
-            Debug.LogError("ERROR-BoardVisual: Invalid cell swap, check your input from BoardGameplay script");
-            yield break;
-        }
-        //Set Visual Cell
-        RuntimeVisualCell cellA = m_visualCellArr[cell1.x, cell1.y];
-        RuntimeVisualCell cellB = m_visualCellArr[cell2.x, cell2.y];
-
-        //Set gem1 parent
-        Transform gemA = cellA.gemSpriteRenderer.transform.parent;
-        string gemAName = gemA.name;
-        SpriteRenderer spriteRenderGemA = cellA.gemSpriteRenderer;
-
-        //Set gem2 parent
-        Transform gemB = cellB.gemSpriteRenderer.transform.parent;
-        string gemBName = gemB.name;
-        SpriteRenderer spriteRenderGemB = cellB.gemSpriteRenderer;
-
-        //Get both gem old position
-        Vector3 posA = gemA.position;
-        Vector3 posB = gemB.position;
-
-        //Kill all current animation (just to make sure there no tween active while doing animation)
-        spriteRenderGemA.transform.DOKill();
-        spriteRenderGemA.transform.localScale = Vector3.one;
-        spriteRenderGemB.transform.DOKill();
-        spriteRenderGemB.transform.localScale = Vector3.one;
-
-        //Start Animation (swap position) 
-        Sequence swapAnimationSequence = DOTween.Sequence();
-        swapAnimationSequence
-            .Join(gemA.DOMove(posB, 0.2f))
-            .Join(gemB.DOMove(posA, 0.2f))
-            .OnComplete(() =>
-            {
-                //Re-reference both visual data 
-                cellA.gemSpriteRenderer = spriteRenderGemB;
-                gemA.name = gemBName;
-
-                cellB.gemSpriteRenderer = spriteRenderGemA;
-                gemB.name = gemAName;
-            });
-        swapAnimationSequence.Play();
-        yield return swapAnimationSequence.WaitForCompletion();
-    }
-    //--
-    public IEnumerator IEClearGemAnimation(List<CellData> listMatchesCell)
-    {
-        bool isExplodePlayed = false;
-        //Create DOTween Sequence
-        Sequence clearAnimationSequence = DOTween.Sequence();
-
-        //Get all matches gem cell data (to animation clear them)
-        foreach (CellData cellData in listMatchesCell)
-        {
-            RuntimeVisualCell cell = m_visualCellArr[cellData.x, cellData.y];
-            Transform gemTranformParent = cell.gemSpriteRenderer.transform.parent;
-            clearAnimationSequence.Join(cell.gemSpriteRenderer.transform.DOScale(0f, 0.3f).OnComplete(() =>
-            {
-                GameObject particle = gemTranformParent.GetChild(0).gameObject;
-                particle.transform.SetParent(gemTranformParent.transform.parent, true);
-                particle.SetActive(true);
-                
-                // Play sound only once per clear animation
-                if (!isExplodePlayed)
-                {
-                    SoundManager.PlaySound(m_match3SoundEff, false, volume: m_matchSoundVolume);
-                    isExplodePlayed = true;
-                }
-            }).SetAutoKill());
-        }
-
-        //Start sequence animation
-        clearAnimationSequence.Play().SetAutoKill();
-        yield return clearAnimationSequence.WaitForCompletion();
-        foreach (CellData cellData in listMatchesCell)
-        {
-            RuntimeVisualCell cell = m_visualCellArr[cellData.x, cellData.y];
-            Transform gemTranformParent = cell.gemSpriteRenderer.transform.parent;
-            Destroy(gemTranformParent.gameObject);
-            cell.gemSpriteRenderer = null;
-        }
-    }
-    //--
-    public IEnumerator IESpawnDropGemAnimation(CellData cellData)
-    {
-        if (!IsValidLengthOfGrid(cellData))
-        {
-            Debug.LogError($"ERROR-BoardVisual: Invalid coordinate ({cellData.x},{cellData.y}) in spawn animation!");
-            yield break;
-        }
-
-        //Get cell reference
-        RuntimeVisualCell cell = m_visualCellArr[cellData.x, cellData.y];
-        Vector3 targetPos = m_grid2D.GetWorldPos(cellData.x, cellData.y);
-
-        //Create gem visual object
-        Transform visualGem = Instantiate(m_gemPrefab, targetPos, Quaternion.identity, m_grid2D.GetGridContainer());
-        visualGem.name = $"Gem: {cellData.currentContainedGem.gemName}";
-        visualGem.transform.localScale = Vector3.one * m_grid2D.GetCellSize();
-        visualGem.transform.SetParent(m_gemContainer, true);
-
-        //Create new spriteRenderer and set sprite
-        SpriteRenderer gemRenderer = visualGem.Find("sprite").GetComponent<SpriteRenderer>();
-        gemRenderer.sprite = cellData.currentContainedGem.sprite;
-
-        //Assign new spriteRenderer to visual cell 
-        cell.gemSpriteRenderer = gemRenderer;
-
-        //Set start position (above the board)
-        float fallOffset = m_grid2D.GetCellSize() * 2.5f;
-        Vector3 startPos = new Vector3(targetPos.x, targetPos.y + fallOffset, targetPos.z);
-        visualGem.position = startPos;
-        gemRenderer.color = new Color(1, 1, 1, 0);
-
-        //Animation sequence
-        Sequence fallingSequence = DOTween.Sequence();
-        fallingSequence.Append(gemRenderer.DOFade(1f, 0.15f));
-        fallingSequence.Join(visualGem.DOMove(targetPos, 0.25f).SetEase(Ease.OutQuad));
-        yield return fallingSequence.WaitForCompletion();
-    }
-    //--
-    public IEnumerator IEFallGemAnimation(CellData startCell, CellData targetCell, float fallDuration = 0.25f)
-    {
-        if (!IsValidLengthOfGrid(startCell) || !IsValidLengthOfGrid(targetCell))
-            yield break;
-
-        //Set visual cell
-        var visualStartCell = m_visualCellArr[startCell.x, startCell.y];
-        if (startCell == null || visualStartCell.gemSpriteRenderer == null)
-            yield break;
-
-        //Get end position for gem to fall in
-        Transform gemTransform = visualStartCell.gemSpriteRenderer.transform.parent;
-        Vector3 endPos = m_grid2D.GetWorldPos(targetCell.x, targetCell.y);
-
-        //Start animation
-        Tween fallTweener = gemTransform.DOMove(endPos, fallDuration).SetEase(Ease.InQuad);
-        yield return fallTweener.WaitForCompletion();
-
-        //After animation, update visual references.
-        RuntimeVisualCell visualEndCell = m_visualCellArr[targetCell.x, targetCell.y];
-        visualEndCell.gemSpriteRenderer = visualStartCell.gemSpriteRenderer;
-        visualStartCell.gemSpriteRenderer = null;
-    }
-    //--
-    public IEnumerator IEShuffleBoardVisual()
-    {
-        List<SpriteRenderer> gemSpriteRenderereList = new List<SpriteRenderer>();
-
-        int width = m_generatedBoard.GetWidth();
-        int height = m_generatedBoard.GetHeight();
-
-        //Setup to animation hide current gem list
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                CellData cell = m_generatedBoard.GetCellData(x, y);
-                RuntimeVisualCell visualCell = m_visualCellArr[x, y];
-                if (cell.currentContainedGem != null)
-                    gemSpriteRenderereList.Add(visualCell.gemSpriteRenderer);
-            }
-        }
-        
-        m_startAnimationSequence = DOTween.Sequence();
-        float timePosPerCell = 1f / gemSpriteRenderereList.Count;
-        float speedTime = 1.25f;
-        HidingAnimation(gemSpriteRenderereList, timePosPerCell / speedTime);
-        m_startAnimationSequence.Play();
-        yield return m_startAnimationSequence.WaitForCompletion();
-
-        //Setup to animation spawn new possible move gem list
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                CellData cell = m_generatedBoard.GetCellData(x, y);
-                RuntimeVisualCell visualCell = m_visualCellArr[x, y];
-                if (cell.currentContainedGem != null)
-                    visualCell.gemSpriteRenderer.sprite = cell.currentContainedGem.sprite;
-            }
-        }
-        
-        m_startAnimationSequence = DOTween.Sequence();
-        SpawningAnimation(gemSpriteRenderereList, timePosPerCell / speedTime, isSilent: false);
-        m_startAnimationSequence.Play();
-        yield return m_startAnimationSequence.WaitForCompletion();
-    }
-    //--
+    // Board leaves with the reverse wave, then everything is destroyed
     public IEnumerator IECleanAllVisual()
     {
-        DOTween.Clear();
-        List<SpriteRenderer> gemSpriteRenderereList = new List<SpriteRenderer>();
-        List<SpriteRenderer> bgSpriteRenderereList = new List<SpriteRenderer>();
-        foreach (var visualCell in m_visualCellArr)
+        if (m_views == null)
+            yield break;
+        HideHint();
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        int width = m_views.GetLength(0);
+        int height = m_views.GetLength(1);
+        float steps = Mathf.Max(1, width + height - 2);
+        for (int x = 0; x < width; x++)
         {
-            gemSpriteRenderereList.Add(visualCell.gemSpriteRenderer);
-            bgSpriteRenderereList.Add(visualCell.bgSpriteRenderer);
+            for (int y = 0; y < height; y++)
+            {
+                float delay = (x + y) / steps * 0.45f;
+                if (m_views[x, y] != null)
+                    seq.Insert(delay, m_views[x, y].Hide(0.28f, 0f, false));
+                SpriteRenderer bg = m_backgrounds[x, y];
+                if (bg != null)
+                {
+                    bg.DOKill();
+                    seq.Insert(delay + 0.1f, bg.DOFade(0f, 0.3f).SetEase(Ease.InQuad));
+                    seq.Insert(delay + 0.1f, bg.transform.DOScale(0.6f, 0.3f).SetEase(Ease.InBack));
+                }
+            }
         }
-
-        m_startAnimationSequence = DOTween.Sequence();
-        float timePosPerCell = 1f / gemSpriteRenderereList.Count;
-        float timePosPerCellbg = 1f / bgSpriteRenderereList.Count;
-        float speedTime = 1.25f;
-        HidingAnimation(gemSpriteRenderereList, timePosPerCell / speedTime);
-        HidingAnimation(bgSpriteRenderereList, timePosPerCellbg / speedTime);
-        m_startAnimationSequence.Play().OnComplete(() =>
-        {
-            Destroy(m_gemContainer.gameObject);
-            Destroy(m_cellContainer.gameObject);
-        });
-        yield return m_startAnimationSequence.WaitForCompletion();
-        m_gameMaster.SetGameState(GameState.Busy);
-    }
-
-    public void SelectVisualCell(int x, int y)
-    {
-        SoundManager.PlaySound(m_selectSoundEff, false, volume: m_selectSoundVolume);
-        var selectedCell = m_visualCellArr[x, y];
-        if (selectedCell != null && selectedCell.gemSpriteRenderer != null)
-        {
-            selectedCell.gemSpriteRenderer.DOKill();
-            selectedCell.gemSpriteRenderer
-                .DOColor(new Color(1.6f, 1.6f, 1.6f, 1f), 0.25f)
-                .SetLoops(-1, LoopType.Yoyo)
-                .SetEase(Ease.InOutQuad);
-            selectedCell.gemSpriteRenderer.transform.DOScale(1.1f, 0.3f).SetLoops(-1, LoopType.Yoyo);
-        }
-    }
-    //--
-    public void DeselectVisualCell(int x, int y)
-    {
-        var selectedCell = m_visualCellArr[x, y];
-        if (selectedCell != null && selectedCell.gemSpriteRenderer != null)
-        {
-            selectedCell.gemSpriteRenderer.DOKill();
-            selectedCell.gemSpriteRenderer.transform.DOKill();
-            selectedCell.gemSpriteRenderer.DOColor(Color.white, 0.25f);
-            selectedCell.gemSpriteRenderer.transform.localScale = Vector3.one;
-        }
+        yield return seq.WaitForCompletion();
+        Destroy(m_gemContainer.gameObject);
+        Destroy(m_cellContainer.gameObject);
+        Destroy(m_fxContainer.gameObject, 2.5f);
+        m_views = null;
+        m_backgrounds = null;
     }
     #endregion
 
-    #region +++++ RuntimeVisualCell (Grid2D Object Type)
-    //------------------------------------------------------------------------------------------------------------
-    private class RuntimeVisualCell
+    #region +++++ Selection / hint
+    public void SelectVisualCell(CellData cell)
     {
-        public CellData cellData;
-        public SpriteRenderer gemSpriteRenderer;
-        public SpriteRenderer bgSpriteRenderer;
+        Match3AudioConfig.Play(m_audio.select);
+        View(cell)?.SetSelected(true, m_vfx);
+    }
 
-        private LevelScriptableObj levelSO;
-        private CustomGrid2D<RuntimeVisualCell> grid2D;
-        private int x;
-        private int y;
+    public void DeselectVisualCell(CellData cell)
+    {
+        View(cell)?.SetSelected(false, m_vfx);
+    }
 
-        public RuntimeVisualCell(LevelScriptableObj levelSO, CustomGrid2D<RuntimeVisualCell> grid, int x, int y)
-        {
-            this.levelSO = levelSO;
-            this.grid2D = grid;
-            this.x = x;
-            this.y = y;
-        }
+    public void ShowHint(CellData a, CellData b)
+    {
+        HideHint();
+        GemView va = View(a), vb = View(b);
+        if (va == null || vb == null)
+            return;
+        Vector3 dir = CellCenter(b) - CellCenter(a);
+        va.StartHint(dir, CellSize * 0.12f, m_vfx);
+        vb.StartHint(-dir, CellSize * 0.12f, m_vfx);
+        m_hinted.Add(va);
+        m_hinted.Add(vb);
+    }
 
-        public Vector3 GetWorldPosition(int x, int y)
-        {
-            return grid2D.GetWorldPos(x, y);
-        }
-
-        public float GetCellSize()
-        {
-            return grid2D.GetCellSize();
-        }
-
-        public Transform GetGridContainer()
-        {
-            return grid2D.GetGridContainer();
-        }
+    public void HideHint()
+    {
+        foreach (var v in m_hinted)
+            if (v != null)
+                v.StopHint();
+        m_hinted.Clear();
     }
     #endregion
+
+    #region +++++ Swap
+    public IEnumerator IESwapAnimation(CellData cell1, CellData cell2, bool isSwapBack = false)
+    {
+        GemView a = View(cell1), b = View(cell2);
+        if (a == null || b == null)
+            yield break;
+        if (isSwapBack)
+            Match3AudioConfig.Play(m_audio.swapBack);
+        else
+            Match3AudioConfig.Play(m_audio.swap);
+
+        Vector3 posA = CellCorner(cell1.x, cell1.y);
+        Vector3 posB = CellCorner(cell2.x, cell2.y);
+        a.SetLifted(true);
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        float d = m_config.swapDuration * (isSwapBack ? 1.15f : 1f);
+        seq.Join(a.MoveTo(posB, d, Ease.InOutSine));
+        seq.Join(b.MoveTo(posA, d, Ease.InOutSine));
+        yield return seq.WaitForCompletion();
+        a.SetLifted(false);
+
+        //Re-reference both visual data
+        m_views[cell1.x, cell1.y] = b;
+        m_views[cell2.x, cell2.y] = a;
+    }
+    #endregion
+
+    #region +++++ Matches / clears
+    // Clears the matched gems. Groups that create a special first pull their gems into the special's cell.
+    public IEnumerator IEResolveGroups(List<MatchGroup> groups, int cascadeLevel)
+    {
+        float wait = 0f;
+        float pitch = 1f + m_audio.cascadePitchStep * Mathf.Max(0, cascadeLevel - 1);
+        Match3AudioConfig.Play(m_audio.match, Mathf.Min(pitch, 1.5f));
+        bool anySpecial = false;
+
+        foreach (MatchGroup group in groups)
+        {
+            Color tint = m_vfx.GetGemColor(group.gem);
+            Vector3 centroid = Vector3.zero;
+            foreach (var c in group.cells)
+                centroid += CellCenter(c);
+            centroid /= Mathf.Max(1, group.cells.Count);
+
+            if (group.create != GemSpecialType.None && group.pivot != null)
+            {
+                anySpecial = true;
+                float merge = m_config.mergeToSpecialDuration;
+                Vector3 pivotCorner = CellCorner(group.pivot.x, group.pivot.y);
+                foreach (var c in group.cells)
+                {
+                    if (c == group.pivot)
+                        continue;
+                    GemView v = View(c);
+                    if (v != null)
+                        v.PlayMergeInto(pivotCorner, merge, 0f);
+                    m_views[c.x, c.y] = null;
+                }
+                GemView pivotView = View(group.pivot);
+                GemSpecialType create = group.create;
+                Vector3 pivotCenter = CellCenter(group.pivot);
+                DOVirtual.DelayedCall(merge * 0.85f, () =>
+                {
+                    if (pivotView != null)
+                        pivotView.MorphToSpecial(create, m_vfx);
+                    SpawnFx(m_vfx.specialCreated, pivotCenter, tint, 1f, 0f);
+                }, false).SetLink(gameObject);
+                wait = Mathf.Max(wait, merge + 0.35f);
+            }
+            else
+            {
+                float i = 0;
+                foreach (var c in SortedByDistance(group.cells, centroid))
+                {
+                    GemView v = View(c);
+                    if (v != null)
+                    {
+                        float delay = i * m_matchClearStagger;
+                        v.PlayClear(m_config.clearDuration, delay, m_fxContainer);
+                        SpawnFxDelayed(m_vfx.matchBurst, CellCenter(c), tint, delay + m_config.clearDuration * 0.3f);
+                        wait = Mathf.Max(wait, delay + m_config.clearDuration);
+                    }
+                    m_views[c.x, c.y] = null;
+                    i++;
+                }
+            }
+            if (m_showScorePopups && group.score > 0)
+                ShowScorePopup(centroid, group.score, tint);
+        }
+        if (anySpecial)
+            DOVirtual.DelayedCall(m_config.mergeToSpecialDuration * 0.85f, () => Match3AudioConfig.Play(m_audio.specialCreate), false).SetLink(gameObject);
+        yield return new WaitForSeconds(wait);
+    }
+
+    // Clears cells hit by blasts. delays: per cell start time (the blast sweeps across the board)
+    public IEnumerator IEClearCells(Dictionary<CellData, float> delays, bool burst = true)
+    {
+        float wait = 0f;
+        foreach (var pair in delays)
+        {
+            CellData c = pair.Key;
+            GemView v = View(c);
+            if (v == null)
+                continue;
+            Color tint = m_vfx.GetGemColor(v.Gem);
+            v.PlayClear(m_config.clearDuration, pair.Value, m_fxContainer);
+            if (burst)
+                SpawnFxDelayed(m_vfx.matchBurst, CellCenter(c), tint, pair.Value + m_config.clearDuration * 0.3f);
+            m_views[c.x, c.y] = null;
+            wait = Mathf.Max(wait, pair.Value + m_config.clearDuration);
+        }
+        yield return new WaitForSeconds(wait);
+    }
+
+    public void ShowScorePopup(Vector3 worldPos, int score, Color tint)
+    {
+        if (m_vfx.scorePopup == null)
+            return;
+        GameObject go = Instantiate(m_vfx.scorePopup, worldPos + Vector3.back, Quaternion.identity, m_fxContainer);
+        go.transform.localScale = Vector3.one * CellSize;
+        ScorePopup popup = go.GetComponent<ScorePopup>();
+        if (popup != null)
+            popup.Show(score, tint, CellSize);
+    }
+    #endregion
+
+    #region +++++ Specials
+    public Tween MorphToSpecial(CellData cell, GemSpecialType special, float soundPitch = 1f)
+    {
+        GemView v = View(cell);
+        if (v == null)
+            return null;
+        Match3AudioConfig.Play(m_audio.specialCreate, soundPitch);
+        SpawnFx(m_vfx.specialCreated, CellCenter(cell), m_vfx.GetGemColor(v.Gem), 1f, 0f);
+        return v.MorphToSpecial(special, m_vfx);
+    }
+
+    // Two specials swapped together: the dragged one glides onto the other with a soft flash
+    public IEnumerator IEMergeForCombo(CellData from, CellData into)
+    {
+        GemView v = View(from);
+        m_views[from.x, from.y] = null;
+        Match3AudioConfig.Play(m_audio.combo);
+        if (v != null)
+            v.PlayMergeInto(CellCorner(into.x, into.y), m_config.mergeToSpecialDuration, 0f);
+        yield return new WaitForSeconds(m_config.mergeToSpecialDuration * 0.8f);
+        SpawnFx(m_vfx.comboFlash, CellCenter(into), Color.white, 1.4f, 0f);
+    }
+
+    // VFX + sound for one blast (cells are cleared separately with IEClearCells)
+    public void PlayBlastFx(Activation act, List<CellData> colorTargets)
+    {
+        Vector3 origin = CellCenter(act.x, act.y);
+        Color tint = act.gem != null ? m_vfx.GetGemColor(act.gem) : Color.white;
+
+        switch (act.kind)
+        {
+            case BlastKind.Row:
+                Match3AudioConfig.Play(m_audio.lineBlast);
+                SpawnLineBeams(act.x, act.y, true, false, tint, 1f);
+                break;
+            case BlastKind.Column:
+                Match3AudioConfig.Play(m_audio.lineBlast);
+                SpawnLineBeams(act.x, act.y, false, true, tint, 1f);
+                break;
+            case BlastKind.Square:
+                Match3AudioConfig.Play(m_audio.squareBlast);
+                SpawnFx(m_vfx.squareBlast, origin, tint, 1f + act.radius, 0f);
+                break;
+            case BlastKind.BigSquare:
+                Match3AudioConfig.Play(m_audio.combo);
+                SpawnFx(m_vfx.comboFlash, origin, tint, 2f, 0f);
+                SpawnFx(m_vfx.squareBlast, origin, tint, 1f + act.radius, 0f);
+                break;
+            case BlastKind.Cross:
+                Match3AudioConfig.Play(m_audio.combo);
+                SpawnFx(m_vfx.comboFlash, origin, tint, 1.4f, 0f);
+                SpawnLineBeams(act.x, act.y, true, true, tint, 1.2f);
+                break;
+            case BlastKind.BigCross:
+                Match3AudioConfig.Play(m_audio.combo);
+                SpawnFx(m_vfx.comboFlash, origin, tint, 1.8f, 0f);
+                for (int d = -1; d <= 1; d++)
+                {
+                    if (act.y + d >= 0 && act.y + d < Height) SpawnLineBeams(act.x, act.y + d, true, false, tint, 1f);
+                    if (act.x + d >= 0 && act.x + d < Width) SpawnLineBeams(act.x + d, act.y, false, true, tint, 1f);
+                }
+                break;
+            case BlastKind.Color:
+            case BlastKind.ClearAll:
+                Match3AudioConfig.Play(act.kind == BlastKind.ClearAll ? m_audio.combo : m_audio.colorBlast);
+                SpawnFx(m_vfx.colorBurst, origin, Color.white, act.kind == BlastKind.ClearAll ? 2.5f : 1.3f, 0f);
+                if (act.kind == BlastKind.ClearAll)
+                    SpawnFx(m_vfx.comboFlash, origin, Color.white, 3f, 0f);
+                if (colorTargets != null && act.kind == BlastKind.Color)
+                {
+                    int i = 0;
+                    foreach (var target in colorTargets)
+                    {
+                        Vector3 to = CellCenter(target);
+                        Vector3 diff = to - origin;
+                        if (diff.sqrMagnitude < 0.01f)
+                            continue;
+                        float angle = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
+                        Color c = m_vfx.GetGemColor(target.currentContainedGem);
+                        float delay = i * m_config.blastStaggerPerCell;
+                        DOVirtual.DelayedCall(delay, () => SpawnFx(m_vfx.colorRay, origin, c, 1f, angle, diff.magnitude), false).SetLink(gameObject);
+                        i++;
+                    }
+                }
+                break;
+            case BlastKind.Seeker:
+                Match3AudioConfig.Play(m_audio.squareBlast);
+                SpawnFx(m_vfx.squareBlast, origin, tint, 0.8f, 0f);
+                break;
+        }
+    }
+
+    // Beams start at the bomb and stop at the board edge, one per direction (they sweep like the clears do)
+    void SpawnLineBeams(int x, int y, bool horizontal, bool vertical, Color tint, float scale)
+    {
+        Vector3 origin = CellCenter(x, y);
+        if (horizontal)
+        {
+            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 0f, (Width - x - 0.5f) * CellSize);
+            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 180f, (x + 0.5f) * CellSize);
+        }
+        if (vertical)
+        {
+            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 90f, (Height - y - 0.5f) * CellSize);
+            SpawnFx(m_vfx.lineBeam, origin, tint, scale, 270f, (y + 0.5f) * CellSize);
+        }
+    }
+
+    // The seeker's snowflake flies in a soft arc to its target
+    public IEnumerator IESeekerFlight(Vector3 fromCenter, CellData target, Color tint)
+    {
+        Match3AudioConfig.Play(m_audio.seekerFly);
+        Vector3 to = CellCenter(target);
+        float duration = m_config.seekerFlightDuration;
+        if (m_vfx.seekerProjectile == null)
+        {
+            yield return new WaitForSeconds(duration);
+            yield break;
+        }
+        GameObject go = Instantiate(m_vfx.seekerProjectile, fromCenter + Vector3.back, Quaternion.identity, m_fxContainer);
+        go.transform.localScale = Vector3.one * CellSize;
+        FxPlayer fx = go.GetComponent<FxPlayer>();
+        if (fx != null)
+            fx.Play(tint);
+        Vector3 mid = (fromCenter + to) * 0.5f + Vector3.up * CellSize * 1.5f;
+        Tween path = go.transform.DOPath(new[] { fromCenter + Vector3.back, mid + Vector3.back, to + Vector3.back }, duration, PathType.CatmullRom)
+            .SetEase(Ease.InOutSine).SetLink(go);
+        go.transform.DORotate(new Vector3(0, 0, -360f), duration, RotateMode.FastBeyond360).SetEase(Ease.InOutSine).SetLink(go);
+        yield return path.WaitForCompletion();
+        if (fx != null)
+            fx.Release();
+        else
+            Destroy(go);
+    }
+
+    GameObject SpawnFx(GameObject prefab, Vector3 worldPos, Color tint, float scale, float zRotation, float length = 0f)
+    {
+        if (prefab == null)
+            return null;
+        GameObject go = Instantiate(prefab, worldPos + Vector3.back, Quaternion.Euler(0, 0, zRotation), m_fxContainer);
+        go.transform.localScale = Vector3.one * CellSize * scale;
+        FxPlayer fx = go.GetComponent<FxPlayer>();
+        if (fx != null)
+            fx.Play(tint, length);
+        return go;
+    }
+
+    void SpawnFxDelayed(GameObject prefab, Vector3 worldPos, Color tint, float delay)
+    {
+        if (prefab == null)
+            return;
+        DOVirtual.DelayedCall(delay, () => SpawnFx(prefab, worldPos, tint, 1f, 0f), false).SetLink(gameObject);
+    }
+    #endregion
+
+    #region +++++ Gravity / refill / shuffle
+    // falls: gems moving down (data already moved). spawns: new gems with their start row above the board.
+    public IEnumerator IECollapse(List<(CellData from, CellData to)> falls, List<(CellData cell, int startRow)> spawns)
+    {
+        int width = Width, height = Height;
+        var newViews = new GemView[width, height];
+        var movedFrom = new HashSet<(int, int)>();
+        foreach (var f in falls)
+            movedFrom.Add((f.from.x, f.from.y));
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (!movedFrom.Contains((x, y)))
+                    newViews[x, y] = m_views[x, y];
+
+        float wait = 0f;
+        foreach (var f in falls)
+        {
+            GemView v = m_views[f.from.x, f.from.y];
+            newViews[f.to.x, f.to.y] = v;
+            if (v == null)
+                continue;
+            float d = FallDuration(f.from.y - f.to.y);
+            float delay = f.to.x * 0.012f;
+            v.FallTo(CellCorner(f.to.x, f.to.y), d, delay);
+            wait = Mathf.Max(wait, delay + d + 0.23f);
+        }
+
+        int popSounds = 0;
+        foreach (var s in spawns)
+        {
+            Vector3 start = CellCorner(s.cell.x, s.startRow);
+            GemView v = CreateGemView(s.cell, start);
+            newViews[s.cell.x, s.cell.y] = v;
+            float d = FallDuration(s.startRow - s.cell.y);
+            float delay = s.cell.x * 0.012f;
+            // fade in while entering from above the board
+            v.Appear(0.2f, delay);
+            v.FallTo(CellCorner(s.cell.x, s.cell.y), d, delay);
+            wait = Mathf.Max(wait, delay + d + 0.23f);
+            if (popSounds < 3)
+            {
+                popSounds++;
+                DOVirtual.DelayedCall(delay + d, () => Match3AudioConfig.Play(m_audio.gemPopIn), false).SetLink(gameObject);
+            }
+        }
+        m_views = newViews;
+        yield return new WaitForSeconds(wait);
+    }
+
+    float FallDuration(int cells)
+    {
+        return Mathf.Max(m_config.minFallDuration, Mathf.Sqrt(Mathf.Max(1, cells)) / Mathf.Sqrt(m_config.fallSpeed) * 0.55f);
+    }
+
+    // Gems shrink away, the data is shuffled, then the new layout grows back in
+    public IEnumerator IEShuffleBoardVisual()
+    {
+        HideHint();
+        int width = Width, height = Height;
+        Sequence hide = DOTween.Sequence().SetLink(gameObject);
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (m_views[x, y] != null)
+                    hide.Insert((x + y) * 0.02f, m_views[x, y].Hide(0.25f, 0f, true));
+        yield return hide.WaitForCompletion();
+
+        Sequence show = DOTween.Sequence().SetLink(gameObject);
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                CellData cell = m_generatedBoard.GetCellData(x, y);
+                m_views[x, y] = null;
+                if (cell == null || !cell.HasGem)
+                    continue;
+                GemView v = CreateGemView(cell, CellCorner(x, y));
+                m_views[x, y] = v;
+                show.Insert((x + y) * 0.02f, v.Appear(0.3f, 0f));
+            }
+        }
+        Match3AudioConfig.Play(m_audio.gemPopIn);
+        yield return show.WaitForCompletion();
+    }
+    #endregion
+
+    //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    // Grid Object Class (the grid only needs a placeholder per cell)
+    //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    private class RuntimeVisualCell { }
+
+    IEnumerable<CellData> SortedByDistance(List<CellData> cells, Vector3 center)
+    {
+        var list = new List<CellData>(cells);
+        list.Sort((a, b) => (CellCenter(a) - center).sqrMagnitude.CompareTo((CellCenter(b) - center).sqrMagnitude));
+        return list;
+    }
 }

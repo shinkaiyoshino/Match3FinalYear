@@ -1,6 +1,7 @@
 ﻿
 using System.Collections.Generic;
 using System.Linq;
+using DG.Tweening;
 using UnityEngine;
 
 public class SoundManager : MonoBehaviour
@@ -93,19 +94,58 @@ public class SoundManager : MonoBehaviour
         s_api.m_music.volume = m_currentMusicVolume;
     }
 
-    //HoanDN Can be use after implement save function (using PlayerPref)
+    private const string KEY_MUSIC = "Match3_MusicOn";
+    private const string KEY_SOUND = "Match3_SoundOn";
+
     private void SaveCache()
     {
-        /*PlayerPrefs.SetInt(DataKey.MUSIC, m_musicOn ? 1 : 0);
-        PlayerPrefs.SetInt(DataKey.SOUND, m_soundOn ? 1 : 0);
-        PlayerPrefs.Save();*/
+        PlayerPrefs.SetInt(KEY_MUSIC, m_musicOn ? 1 : 0);
+        PlayerPrefs.SetInt(KEY_SOUND, m_soundOn ? 1 : 0);
+        PlayerPrefs.Save();
     }
 
-    //HoanDN Can be use after implement save function (using PlayerPref)
     private void LoadCache()
     {
-        /*m_musicOn = PlayerPrefs.GetInt(DataKey.MUSIC, 1) == 1;
-        m_soundOn = PlayerPrefs.GetInt(DataKey.SOUND, 1) == 1;*/
+        m_musicOn = PlayerPrefs.GetInt(KEY_MUSIC, 1) == 1;
+        m_soundOn = PlayerPrefs.GetInt(KEY_SOUND, 1) == 1;
+    }
+
+    //----------------------------------------
+    // Music with eased volume (never starts / stops at full volume)
+    //----------------------------------------
+    public static void PlayMusicFadeIn(AudioClip clip, float targetVolume, float fadeDuration)
+    {
+        if (s_api == null || clip == null)
+            return;
+        if (s_api.m_music != null && s_api.m_music.clip == clip)
+        {
+            FadeMusicTo(targetVolume, fadeDuration);
+            return;
+        }
+        if (s_api.m_music != null)
+        {
+            // cross-fade: the old track fades out on its own
+            AudioSource old = s_api.m_music;
+            old.DOKill();
+            old.DOFade(0f, fadeDuration).SetEase(Ease.Linear).SetUpdate(true).OnComplete(() => { if (old != null) Destroy(old.gameObject); });
+            s_api.m_music = null;
+        }
+        GameObject go = Instantiate(s_api.m_audioPrefab);
+        DontDestroyOnLoad(go);
+        go.GetComponent<AudioHelper>().Play(clip, true);
+        s_api.m_music = go.GetComponent<AudioSource>();
+        s_api.m_music.volume = 0f;
+        FadeMusicTo(targetVolume, fadeDuration);
+    }
+
+    public static void FadeMusicTo(float targetVolume, float duration)
+    {
+        if (s_api == null || s_api.m_music == null)
+            return;
+        m_currentMusicVolume = targetVolume;
+        float v = s_api.m_musicOn ? targetVolume : 0f;
+        s_api.m_music.DOKill();
+        s_api.m_music.DOFade(v, duration).SetEase(Ease.Linear).SetUpdate(true);
     }
 
     public static GameObject PlaySound(string clipName, bool loop, bool music = false)

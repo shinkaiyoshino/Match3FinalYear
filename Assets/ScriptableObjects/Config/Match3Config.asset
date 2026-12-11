@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77c9c9e52d8f534abcffa1fdc6b2e82, type: 3}
+  m_Name: Match3Config
+  m_EditorClassIdentifier: Assembly-CSharp::Match3Config
+  scorePerGem: 600
+  match3Multiplier: 1
+  match4Multiplier: 2
+  match5Multiplier: 3
+  scorePerBlastedGem: 300
+  cascadeBonusStep: 0.5
+  maxCascadeMultiplier: 3
+  lineBombPerpendicularToMatch: 1
+  squareBombRadius: 1
+  doubleSquareBombRadius: 2
+  doubleSeekerCount: 3
+  squareMatchCreatesSeeker: 1
+  winWhenTargetReached: 1
+  playBonusFinale: 1
+  finaleBonusPerMove: 500
+  finaleMaxConversions: 12
+  finaleConvertInterval: 0.22
+  hintDelay: 6
+  allowTapToSwap: 1
+  dragThresholdInCells: 0.3
+  swapDuration: 0.22
+  clearDuration: 0.32
+  blastStaggerPerCell: 0.035
+  mergeToSpecialDuration: 0.22
+  fallSpeed: 14
+  minFallDuration: 0.18
+  chainWaveDelay: 0.12
+  seekerFlightDuration: 0.55
+  boardBuildDuration: 0.9

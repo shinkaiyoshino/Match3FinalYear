@@ -1,0 +1,325 @@
+{
+ "palette": "soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean",
+ "cues": [
+  {
+   "id": "select",
+   "type": "ui_tap",
+   "category": "click",
+   "dur": 0.15,
+   "dur_range": [
+    0.03,
+    0.15
+   ],
+   "peak_db": -12,
+   "timing": "on press",
+   "takes": 4,
+   "keep": "2-3 takes, play one at random with +-5% pitch",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a fingertip softly taps a glass Christmas ornament, tiny high bell tink. Only thin glass ornament, tiny bell sounds, no click noise, no wood, soft dry UI tap, very short, about 0.15 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 4
+   }
+  },
+  {
+   "id": "swap",
+   "type": "movement",
+   "category": "whoosh",
+   "dur": 0.25,
+   "dur_range": [
+    0.15,
+    0.7
+   ],
+   "peak_db": -9,
+   "timing": "starts 2 frames (~33 ms) before the move; length = the move",
+   "takes": 4,
+   "keep": "2-3 takes, play one at random with +-5% pitch",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: two glass ornaments slide past each other on soft snow, airy gentle swish. Only soft air, powder snow sounds, no wind howl, no metal, airy whoosh that follows the motion, no impact at the end unless asked, about 0.25 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 4
+   }
+  },
+  {
+   "id": "swap_back",
+   "type": "fail",
+   "category": "fail",
+   "dur": 0.4,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -6,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a soft rounded wooden marimba plays two gentle low notes going down, polite 'not quite'. Only soft wooden marimba sounds, no buzzer, no harsh, playful short fail sound, not scary, starts immediately, about 0.4 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "match",
+   "type": "pickup",
+   "category": "pickup",
+   "dur": 0.6,
+   "dur_range": [
+    0.12,
+    0.7
+   ],
+   "peak_db": -6,
+   "timing": "when the item reaches the counter / is collected",
+   "takes": 4,
+   "keep": "2-3 takes, play one at random with +-5% pitch",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: three glass Christmas ornaments chime together and dissolve into sparkles, warm celesta notes with a light shimmer. Only celesta, small glass chimes sounds, no coins, no metal clang, bright rewarding pickup, starts immediately, about 0.6 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 4
+   }
+  },
+  {
+   "id": "special_create",
+   "type": "appear",
+   "category": "pop",
+   "dur": 0.5,
+   "dur_range": [
+    0.08,
+    0.4
+   ],
+   "peak_db": -8,
+   "timing": "on the frame the thing appears",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a magic Christmas charm forms: a short upward harp glint and a soft twinkle. Only harp, small chimes sounds, no whoosh noise, light pop, starts immediately, about 0.5 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "line_blast",
+   "type": "movement",
+   "category": "whoosh",
+   "dur": 0.6,
+   "dur_range": [
+    0.15,
+    0.7
+   ],
+   "peak_db": -9,
+   "timing": "starts 2 frames (~33 ms) before the move; length = the move",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a sleigh-bell streak flies across a row: jingling sleigh bells with an airy soft swoosh passing left to right. Only sleigh bells, air sounds, no laser, no engine, no metal clang, airy whoosh that follows the motion, no impact at the end unless asked, about 0.6 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "bomb_blast",
+   "type": "hit",
+   "category": "impact",
+   "dur": 0.7,
+   "dur_range": [
+    0.12,
+    0.6
+   ],
+   "peak_db": -3,
+   "timing": "on the hit frame",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a big soft snowball bursts into powder with a warm low thump and a gentle jingle of tiny bells after. Only powder snow, soft felt thump, tiny bells sounds, no explosion, no boom, no fire, no crack, short punchy impact, the hit at the very start, quick natural decay, about 0.7 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "color_blast",
+   "type": "success",
+   "category": "ding",
+   "dur": 1.3,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -5,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a magical Christmas star releases light: a sweeping harp glissando upward with a cascade of glass chimes and celesta sparkles. Only harp, celesta, glass chimes sounds, no synth, no laser, no choir, cheerful short success sting, starts immediately, about 1.3 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "seeker_fly",
+   "type": "movement",
+   "category": "whoosh",
+   "dur": 0.7,
+   "dur_range": [
+    0.15,
+    0.7
+   ],
+   "peak_db": -9,
+   "timing": "starts 2 frames (~33 ms) before the move; length = the move",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a tiny glowing snowflake fairy flies off: a soft fluttery whoosh with high twinkles, ending in a small soft pop. Only air, tiny twinkles sounds, no insect buzz, no wind howl, airy whoosh that follows the motion, no impact at the end unless asked, about 0.7 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "combo_blast",
+   "type": "success",
+   "category": "ding",
+   "dur": 1.4,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -5,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: two Christmas charms combine: a rich warm chord of bells, chimes and sleigh bells blooms and sparkles away, joyful but soft. Only church-free tubular chimes, sleigh bells, celesta sounds, no explosion, no boom, no choir, cheerful short success sting, starts immediately, about 1.4 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "target_reached",
+   "type": "success",
+   "category": "ding",
+   "dur": 1.0,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -5,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a gentle bright music box plays a short happy rising three-note jingle with a soft sparkle. Only music box, chimes sounds, no trumpet, no crowd, cheerful short success sting, starts immediately, about 1 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "win",
+   "type": "success",
+   "category": "ding",
+   "dur": 2.5,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -5,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a gentle cozy Christmas victory: music box and sleigh bells play a short warm happy melody ending on a held soft chord. Only music box, sleigh bells, celesta, soft strings sounds, no crowd cheering, no trumpet fanfare, no voice, cheerful short success sting, starts immediately, about 2.5 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "lose",
+   "type": "fail",
+   "category": "fail",
+   "dur": 1.8,
+   "dur_range": [
+    0.5,
+    1.6
+   ],
+   "peak_db": -6,
+   "timing": "on the result",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a gentle comforting music box plays a slow soft descending melody, a bit wistful but kind, not sad. Only music box, soft felt piano sounds, no trombone, no buzzer, no cartoon wah, playful short fail sound, not scary, starts immediately, about 1.8 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "button",
+   "type": "ui_tap",
+   "category": "click",
+   "dur": 0.12,
+   "dur_range": [
+    0.03,
+    0.15
+   ],
+   "peak_db": -12,
+   "timing": "on press",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a soft rounded wooden button press with a tiny bell tink. Only soft wood, tiny bell sounds, no plastic click, no metal, soft dry UI tap, very short, about 0.12 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  },
+  {
+   "id": "gem_pop_in",
+   "type": "appear",
+   "category": "pop",
+   "dur": 0.2,
+   "dur_range": [
+    0.08,
+    0.4
+   ],
+   "peak_db": -8,
+   "timing": "on the frame the thing appears",
+   "takes": 4,
+   "keep": "2-3 takes, play one at random with +-5% pitch",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a small glass ornament softly appears on snow: a tiny muted pop with a faint twinkle. Only soft air pop, tiny glass sounds, no bubble gurgle, no water, light pop, starts immediately, about 0.2 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 4
+   }
+  },
+  {
+   "id": "panel_whoosh",
+   "type": "movement",
+   "category": "whoosh",
+   "dur": 0.4,
+   "dur_range": [
+    0.15,
+    0.7
+   ],
+   "peak_db": -9,
+   "timing": "starts 2 frames (~33 ms) before the move; length = the move",
+   "takes": 3,
+   "keep": "1 take",
+   "prompt": "Casual mobile game, soft, warm, cozy Christmas, gentle and calm for a relaxing zen puzzle, clean: a soft paper panel glides in, a calm airy swish with a faint sleigh-bell sparkle. Only soft air, faint sleigh bells sounds, no wind howl, no harsh whoosh, airy whoosh that follows the motion, no impact at the end unless asked, about 0.4 seconds, no music, no voice, no reverb.",
+   "elevenlabs": {
+    "node_type": "sfx",
+    "model_id": "eleven_text_to_sound_v3",
+    "generations_count": 3
+   }
+  }
+ ]
+}

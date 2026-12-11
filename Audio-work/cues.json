@@ -1,0 +1,18 @@
+[
+ {"id":"select","type":"ui_tap","desc":"a fingertip softly taps a glass Christmas ornament, tiny high bell tink","material":"thin glass ornament, tiny bell","avoid":["click noise","wood"],"often":true,"dur":0.15},
+ {"id":"swap","type":"movement","desc":"two glass ornaments slide past each other on soft snow, airy gentle swish","material":"soft air, powder snow","avoid":["wind howl","metal"],"often":true,"dur":0.25},
+ {"id":"swap_back","type":"fail","desc":"a soft rounded wooden marimba plays two gentle low notes going down, polite 'not quite'","material":"soft wooden marimba","avoid":["buzzer","harsh"],"dur":0.4},
+ {"id":"match","type":"pickup","desc":"three glass Christmas ornaments chime together and dissolve into sparkles, warm celesta notes with a light shimmer","material":"celesta, small glass chimes","avoid":["coins","metal clang"],"often":true,"dur":0.6},
+ {"id":"special_create","type":"appear","desc":"a magic Christmas charm forms: a short upward harp glint and a soft twinkle","material":"harp, small chimes","avoid":["whoosh noise"],"dur":0.5},
+ {"id":"line_blast","type":"movement","desc":"a sleigh-bell streak flies across a row: jingling sleigh bells with an airy soft swoosh passing left to right","material":"sleigh bells, air","avoid":["laser","engine","metal clang"],"dur":0.6},
+ {"id":"bomb_blast","type":"hit","desc":"a big soft snowball bursts into powder with a warm low thump and a gentle jingle of tiny bells after","material":"powder snow, soft felt thump, tiny bells","avoid":["explosion","boom","fire","crack"],"dur":0.7},
+ {"id":"color_blast","type":"success","desc":"a magical Christmas star releases light: a sweeping harp glissando upward with a cascade of glass chimes and celesta sparkles","material":"harp, celesta, glass chimes","avoid":["synth","laser","choir"],"dur":1.3},
+ {"id":"seeker_fly","type":"movement","desc":"a tiny glowing snowflake fairy flies off: a soft fluttery whoosh with high twinkles, ending in a small soft pop","material":"air, tiny twinkles","avoid":["insect buzz","wind howl"],"dur":0.7},
+ {"id":"combo_blast","type":"success","desc":"two Christmas charms combine: a rich warm chord of bells, chimes and sleigh bells blooms and sparkles away, joyful but soft","material":"church-free tubular chimes, sleigh bells, celesta","avoid":["explosion","boom","choir"],"dur":1.4},
+ {"id":"target_reached","type":"success","desc":"a gentle bright music box plays a short happy rising three-note jingle with a soft sparkle","material":"music box, chimes","avoid":["trumpet","crowd"],"dur":1.0},
+ {"id":"win","type":"success","desc":"a gentle cozy Christmas victory: music box and sleigh bells play a short warm happy melody ending on a held soft chord","material":"music box, sleigh bells, celesta, soft strings","avoid":["crowd cheering","trumpet fanfare","voice"],"dur":2.5},
+ {"id":"lose","type":"fail","desc":"a gentle comforting music box plays a slow soft descending melody, a bit wistful but kind, not sad","material":"music box, soft felt piano","avoid":["trombone","buzzer","cartoon wah"],"dur":1.8},
+ {"id":"button","type":"ui_tap","desc":"a soft rounded wooden button press with a tiny bell tink","material":"soft wood, tiny bell","avoid":["plastic click","metal"],"dur":0.12},
+ {"id":"gem_pop_in","type":"appear","desc":"a small glass ornament softly appears on snow: a tiny muted pop with a faint twinkle","material":"soft air pop, tiny glass","avoid":["bubble gurgle","water"],"often":true,"dur":0.2},
+ {"id":"panel_whoosh","type":"movement","desc":"a soft paper panel glides in, a calm airy swish with a faint sleigh-bell sparkle","material":"soft air, faint sleigh bells","avoid":["wind howl","harsh whoosh"],"dur":0.4}
+]
