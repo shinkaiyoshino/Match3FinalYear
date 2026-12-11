@@ -191,10 +191,10 @@ public class GemView : MonoBehaviour
         if (m_frame != null) m_frame.DOKill();
         if (selected)
         {
-            Sequence seq = DOTween.Sequence().SetLink(gameObject);
-            seq.Append(Visual.DOScale(m_visualBaseScale * 1.1f, 0.18f).SetEase(Ease.OutBack));
-            seq.Append(Visual.DOScale(m_visualBaseScale * 1.04f, 0.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo));
-            m_selectTween = seq;
+            // pop up, then breathe gently while held (the loop is its own tween: endless loops can't live inside a Sequence)
+            m_selectTween = Visual.DOScale(m_visualBaseScale * 1.1f, 0.18f).SetEase(Ease.OutBack).SetLink(gameObject)
+                .OnComplete(() => m_selectTween = Visual.DOScale(m_visualBaseScale * 1.04f, 0.6f)
+                    .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject));
             if (m_frame != null && m_frame.sprite != null)
             {
                 Color c = vfx != null ? vfx.selectionColor : Color.white;

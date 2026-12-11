@@ -83,7 +83,8 @@ public class SoundManager : MonoBehaviour
         }
         if(s_api.m_music == null)
             return;
-        s_api.m_music.volume = s_api.m_musicOn ? 1 : 0;
+        // back to the game's own music level, faded (not a jump to full volume)
+        FadeMusicTo(m_currentMusicVolume, 0.4f);
     }
 
     public static void AdjustVolumeMusic(float targetVolume)

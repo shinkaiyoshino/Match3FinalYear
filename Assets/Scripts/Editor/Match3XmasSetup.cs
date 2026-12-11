@@ -658,6 +658,7 @@ public static class Match3XmasSetup
         {
             SetupMenuBackground(ui);
             SetupMenuLogo(ui);
+            Match3HomeUISetup.Build(ui); // home screen + Christmas UI theme
         }
 
         EditorSceneManager.MarkSceneDirty(scene);

@@ -59,6 +59,7 @@ public class GameMaster : MonoBehaviour
             snow.Snap();
 
         m_gameUI.SetAudio(m_audioConfig);
+        m_gameUI.SetLevelButtonText(LevelDisplayName);
         m_gameUI.InitializeMenu(OnPlayButton, OnBackToMainMenu);
         SoundManager.PlayMusicFadeIn(GetMusic(), m_audioConfig.menuMusicVolume, m_audioConfig.musicFadeDuration * 1.5f);
     }
@@ -161,6 +162,7 @@ public class GameMaster : MonoBehaviour
             }));
             yield return new WaitForSeconds(0.5f);
         }
+        RecordBestScore();
         if (session == m_session)
             m_gameUI.OnWinPopup();
         m_endSequence = null;
@@ -170,6 +172,7 @@ public class GameMaster : MonoBehaviour
     {
         SetGameState(GameState.GameOver);
         yield return new WaitForSeconds(0.5f);
+        RecordBestScore();
         if (session == m_session)
             m_gameUI.OnLosePopup();
         m_endSequence = null;
@@ -229,6 +232,16 @@ public class GameMaster : MonoBehaviour
             return;
         m_currentScore += points;
         m_gameUI.UpdateScore(m_currentScore);
+    }
+
+    // Level identity for saved scores / the leaderboard
+    public string LevelKey => m_selectedLevel != null ? m_selectedLevel.name : "";
+    public string LevelDisplayName => m_selectedLevel == null ? "" :
+        (string.IsNullOrEmpty(m_selectedLevel.levelName) ? m_selectedLevel.name : m_selectedLevel.levelName);
+
+    void RecordBestScore()
+    {
+        PlayerProgress.RecordScore(LevelKey, m_currentScore);
     }
 
     public float GetMasterSoundVolume()

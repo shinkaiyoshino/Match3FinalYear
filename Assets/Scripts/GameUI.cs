@@ -89,6 +89,17 @@ public class GameUI : MonoBehaviour
         }
     }
 
+    [Header("--- Home screen")]
+    [Tooltip("Text on the home screen's level button, {0} = level name")]
+    [SerializeField] private string m_levelButtonFormat = "{0}";
+
+    public void SetLevelButtonText(string levelName)
+    {
+        TMP_Text label = m_playButton != null ? m_playButton.GetComponentInChildren<TMP_Text>(true) : null;
+        if (label != null && !string.IsNullOrEmpty(levelName))
+            label.text = string.Format(m_levelButtonFormat, levelName.ToUpperInvariant());
+    }
+
     public void UpdateLevelName(string textLevelName)
     {
         SwapText(m_LevelNameTxt, textLevelName);
@@ -149,6 +160,7 @@ public class GameUI : MonoBehaviour
 
     public void OnWinPopup()
     {
+        PlayerProgress.Vibrate();
         PlayCue(m_audio != null ? m_audio.win : null, m_winSoundEff);
         HideGroup(m_losePopup, m_popupHideDuration, 0.92f);
         ShowGroup(m_winPopup, m_popupShowDuration, 0.85f);

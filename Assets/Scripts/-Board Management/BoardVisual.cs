@@ -517,6 +517,8 @@ public class BoardVisual : MonoBehaviour
     // Gentle camera nudge (strength x Match3VfxConfig.cameraShake cells); always settles back on the framing
     void Shake(float multiplier)
     {
+        if (multiplier >= 1f)
+            PlayerProgress.Vibrate();
         float strength = m_vfx.cameraShake * multiplier * CellSize;
         Camera cam = Camera.main;
         if (strength <= 0f || cam == null)

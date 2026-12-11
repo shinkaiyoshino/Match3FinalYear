@@ -37,6 +37,39 @@ Chain reactions: a special hit by a blast fires in the next wave (`BoardGameplay
 - Help for players: tap a gem then a neighbour to swap (as well as swiping), a gentle hint after 6 s idle,
   swipe threshold in cells, presses on UI buttons never touch the board.
 
+### Home screen (main menu) and UI theme
+Layout follows a mobile match-3 home screen (no stars counter, no story button):
+- **Top bar**: coin pill ("140", mock), heart pill (heart "5" + "Full", mock), red settings button. Tapping the coin
+  or the heart pill opens the Shop tab. Values are static text (UI assignment, no economy logic).
+- **Bottom tab bar** in this order: Achievement (locked) -> Shop -> Home -> Leaderboard ("Ranking") -> Challenge
+  (locked). Tapping a tab slides the middle content left / right (`HomeScreen`: page i sits at anchors (i,0)-(i+1,1),
+  the content moves by -i * viewport width, eased) while the background stays put; a red tile glides under the
+  selected tab, whose icon grows / lifts and shows its label. Locked tabs show a padlock near the top middle;
+  tapping them wiggles the icon and floats "Coming soon" (`FloatingText`, kept inside the screen).
+- **Home**: the logo + a big green "LEVEL 2" button (text from the level name).
+- **Shop** (mock): 3 cards (3 Hearts / 5 Hearts / Unlimited Hearts 1 hour) with coin price buttons; pressing gives
+  feedback (bounce, click) but buys nothing (`ShopPage`).
+- **Leaderboard**: fake players (editable list on `LeaderboardPage`) + the player's real best score for the
+  level (`PlayerProgress`, saved in PlayerPrefs when a level ends, win or lose), ranked and highlighted in gold;
+  gold / silver / bronze medals for the top 3. Before any game the player row says "Play to set a score!".
+- **Settings** popup: Music, Sound, Vibration switches (`XmasToggle`), all working and saved (music fades,
+  `SoundManager.MuteMusic/MuteSound`, `PlayerProgress.VibrationOn`; vibration buzzes on big blasts and on a win, on
+  phones only). The menu snow fades out while it is open.
+- **Theme**: UI kit made in the Figma file (page "UI Kit"): 12 icons generated with Figma AI (coin, heart, gear,
+  gingerbread home, gift shop, holly trophy, star medal, candy canes, padlock, music note, jingle bell, snowflake
+  phone) + buttons, pills, panels, rows, bottom bar, tab tile, toggles, close / plus, ribbon, medals, avatar ring,
+  snow cap, heart packs. PNGs in `Assets/Textures/UI/{Icons,Frames,Shop}` (frames are 9-sliced).
+  The Figma Starter plan allows 20 MCP read calls per month: 17 pieces were exported from Figma, the other 19 were
+  rendered from the same Figma specs by `Tools/render_ui_kit_fallback.py` (replace them with Figma exports any
+  time: same names, the Figma frames already have PNG export settings).
+- **Font**: Lilita One (`Assets/Fonts`, SIL Open Font License, `LilitaOne-OFL.txt`) as a TMP font asset with an
+  outline + soft shadow material (`LilitaOne SDF - Outline.mat`) on every UI text and the floating score.
+  Text on the cream panels is deep red instead of white.
+- Gameplay HUD, back-to-home button, win / lose popups (ribbon title, trophy / heart, green Retry) use the same kit.
+- Built by **Tools > Match3 > Build Home UI** (`Match3HomeUISetup`, also run by Setup Xmas Polish): only builds what
+  is missing (delete "BottomBar" under MainMenuRoot to rebuild the home screen), fills empty sprite slots, never
+  replaces values you changed. Every button has `UIButtonFeel` (soft press bounce).
+
 ### Look and feel
 - **Menu logo "MerryXmatch-3"**, designed in Figma (file "MerryXmatch-3 Logo",
   https://www.figma.com/design/BBHcLxYp3aL5QdHzAb4PvQ): "Merry" in Mountains of Christmas Bold (gold gradient,
@@ -100,6 +133,8 @@ Licence for the ElevenLabs plan was not re-checked: read the plan's terms before
 | `Assets/Scripts/-Board Management/BoardGenerator.cs` | runtime copy of the level, generation, possible-move search |
 | `Assets/Scripts/-Board Management/Match3Types.cs` | `MatchGroup`, `Activation`, `BlastKind` |
 | `Assets/Scripts/GameUI.cs` | HUD, menu, popups, banner (CanvasGroup fades) |
+| `Assets/Scripts/-UI/` | `HomeScreen`, `TabButton`, `ShopPage`, `LeaderboardPage`, `SettingsPanel`, `XmasToggle`, `FloatingText`, `UIButtonFeel`, `PlayerProgress` |
+| `Assets/Scripts/Editor/Match3HomeUISetup.cs` | **Tools > Match3 > Build Home UI** |
 | `Assets/Scripts/-VFX/` | `GemView` (one gem's look), `FxPlayer` (generic VFX prefab player), `ScorePopup`, `SnowfallEffect` |
 | `Assets/Scripts/-ScriptableObject/Match3*Config.cs` | config asset types |
 | `Assets/Scripts/Editor/Match3XmasSetup.cs` | **Tools > Match3 > Setup Xmas Polish** |
@@ -153,7 +188,14 @@ Also verified after the visual pass: background + dark board render as intended;
 a normal gem (no match) fires it (row cleared, 1,500 points, one move used); square-bomb swap shows flash,
 shockwave, shards, sparkles.
 
+Verified for the home screen (Play Mode, scripted taps + captures, portrait 9:16): home / shop / leaderboard
+pages and sliding, tab highlight + labels, locked tabs ("Coming soon" stays on screen), coin / heart pills open
+the shop, settings popup + music / vibration switches (state saved and restored), best score ranks the player
+(tested with 30,000 -> 5th, then cleared), gameplay HUD, win popup, back to home lands on the Home tab, 0 errors.
+
 ## 5. Open points
+- 19 UI-kit PNGs are local renders of the Figma designs (Figma MCP monthly limit); export the "UI Kit" frames from
+  Figma to replace them if you want pixel-exact Figma output.
 - Level 2 target (10,000) is easy with specials: consider raising it.
 - `Match3Game_Report_Source.html` (course report) does not describe the new features yet.
 - Gems falling into a column pass visually over blocked cells (same as the original behaviour).
